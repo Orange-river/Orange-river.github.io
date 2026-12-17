@@ -38,6 +38,13 @@
       { id: 'medic', name: '强健', detail: '每兵生命 +2' },
       { id: 'lucky', name: '掠夺', detail: '金币获取 +50%' },
       { id: 'recruiter', name: '号令', detail: '收编兵力 +25%' }
+    ],
+
+    // 营地犒赏：金币的长期出口，可反复购买（价格与征兵数量由 logic.js 按已购次数计算）
+    rewards: [
+      { id: 'recruit', name: '征兵', detail: '下一关开局额外带兵' },
+      { id: 'sharpen', name: '磨刀', detail: '全队伤害 +10%' },
+      { id: 'fortify', name: '强身', detail: '每兵生命 +1' }
     ]
   }
 
@@ -51,5 +58,8 @@
   }
   CR.Content.talentById = function (id) {
     return this.talents.filter(function (it) { return it.id === id })[0] || null
+  }
+  CR.Content.rewardById = function (id) {
+    return this.rewards.filter(function (it) { return it.id === id })[0] || null
   }
 })(typeof GameGlobal !== 'undefined' ? GameGlobal : (typeof window !== 'undefined' ? window : globalThis))

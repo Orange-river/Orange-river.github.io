@@ -53,14 +53,44 @@
     bossPhaseRate: [1, 1.25, 1.5],
 
     // 关卡模式与单机金币经济
-    modeTimeLimit: 120,
+    modeTimeLimit: 120,       // 限时关的硬上限（秒）
+    // 限时关的实际时限按仿真通关时间 × 倍率生成，让限时关真有压力又不至于卡死慢手玩家
+    timedLimitFactor: 2.2,
+    timedLimitMin: 45,
     escortMaxHp: 100,
     escortDamageFactor: 0.35,
+    defendPrepZ: 3600,          // 守城关推进到这里停下布防（关卡生成与运行时共用同一口径）
     waveCoinReward: 10,
     generalCoinReward: 25,
     bossCoinReward: 50,
     gateMultiplier: 2,
     gateAddition: 25,
+
+    // 难度曲线：前两关略松，第 3 关起每关 +5%，封顶 1.6（原 1.3，中后期一路平推没有压力）
+    diffBase: 0.9,
+    diffPerLevel: 0.05,
+    diffMax: 1.6,
+    // 关卡自平衡：满强度不可解时二分回退到「刚好能过」，保证每关都可解且贴着上限
+    scaleMin: 0.15,
+    scaleSearchSteps: 7,
+    // 可解判定留余量：每个战斗节点后至少保留 keepRatio 的兵力，避免「刚好剩 1 个兵」的极限关
+    keepRatio: 0.35,
+    minKeepUnits: 4,
+    escortKeepRatio: 0.3,   // 护送关生成时护送物至少要剩 30%，否则真打起来必掉
+
+    // 营地犒赏：金币的长期出口，可反复购买，价格随次数递增
+    rewardBaseCost: 60,
+    rewardCostGrowth: 1.35,
+    rewardMaxCost: 1200,
+    rewardRecruitBase: 12,     // 首次征兵带来的额外开局兵力
+    rewardRecruitGrowth: 4,    // 每次购买多带 4 兵
+    rewardRecruitMax: 60,
+    rewardDamageStep: 0.10,    // 每次「磨刀」+10% 全队伤害（不参与敌人强度放大）
+
+    // 本地存档与合成音效
+    saveKey: 'crowd-runner-save-v1',
+    sfxGain: 0.32,             // 音效总音量
+    sfxMinInterval: 0.045,     // 同类音效最小间隔（秒），收兵连吃时避免叠成噪音
 
     // 大奖励门的中线栅栏：贴身后不能再横穿，只能吃到所在一侧
     fenceLeadMax: 220,        // 栅栏从门前多远开始（逻辑纵深）

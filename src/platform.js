@@ -126,6 +126,99 @@
       }
     }
 
+    // —— 本地存档：浏览器用 localStorage，微信用 wx.setStorageSync；都不可用时退回内存，游戏照常能玩 ——
+    var memoryStore = {}
+    function storageGet (key) {
+      try {
+        if (isWx) {
+          var v = wx.getStorageSync(key)
+          return v === '' || v == null ? null : v
+        }
+        var raw = global.localStorage.getItem(key)
+        return raw ? JSON.parse(raw) : null
+      } catch (e) {
+        return memoryStore[key] || null
+      }
+    }
+    function storageSet (key, value) {
+      memoryStore[key] = value
+      try {
+        if (isWx) wx.setStorageSync(key, value)
+        else global.localStorage.setItem(key, JSON.stringify(value))
+      } catch (e) { /* 隐私模式或空间已满：保留内存态即可 */ }
+    }
+
+    // —— 合成音效：WebAudio 振荡器 + 音量包络，无任何外部资源；不支持时静默降级 ——
+    var actx = null
+    var master = null
+    var lastPlayed = {}
+    function makeAudioContext () {
+      if (isWx) {
+        if (typeof wx.createWebAudioContext !== 'function') return null
+        try { return wx.createWebAudioContext() } catch (e) { return null }
+      }
+      var AC = global.AudioContext || global.webkitAudioContext
+      if (!AC) return null
+      try { return new AC() } catch (e) { return null }
+    }
+    function ensureAudio () {
+      if (actx) return actx
+      actx = makeAudioContext()
+      if (!actx) return null
+      try {
+        master = actx.createGain()
+        master.gain.value = CR.CONFIG.sfxGain
+        master.connect(actx.destination)
+      } catch (e) { actx = null; master = null }
+      return actx
+    }
+    function tone (freq, dur, type, vol, slideTo, delay) {
+      var t0 = actx.currentTime + (delay || 0)
+      var osc = actx.createOscillator()
+      var g = actx.createGain()
+      osc.type = type || 'sine'
+      osc.frequency.setValueAtTime(freq, t0)
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur)
+      g.gain.setValueAtTime(0.0001, t0)
+      g.gain.exponentialRampToValueAtTime(vol || 0.5, t0 + 0.012)
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+      osc.connect(g)
+      g.connect(master)
+      osc.start(t0)
+      osc.stop(t0 + dur + 0.03)
+    }
+    var SOUNDS = {
+      pickup: function () { tone(660, 0.09, 'triangle', 0.5, 990) },
+      gate: function () { tone(523, 0.08, 'triangle', 0.5); tone(784, 0.12, 'triangle', 0.5, null, 0.07) },
+      troop: function () { tone(392, 0.08, 'square', 0.28); tone(587, 0.12, 'square', 0.28, null, 0.07) },
+      event: function () { tone(988, 0.07, 'triangle', 0.45); tone(1319, 0.14, 'triangle', 0.45, null, 0.06) },
+      waveClear: function () { tone(330, 0.08, 'triangle', 0.45); tone(440, 0.08, 'triangle', 0.45, null, 0.07); tone(554, 0.14, 'triangle', 0.45, null, 0.14) },
+      generalDown: function () { tone(523, 0.1, 'triangle', 0.5); tone(659, 0.1, 'triangle', 0.5, null, 0.09); tone(784, 0.2, 'triangle', 0.5, null, 0.18) },
+      enemySkill: function () { tone(150, 0.2, 'sawtooth', 0.32, 90) },
+      bossPhase: function () { tone(220, 0.28, 'sawtooth', 0.34, 110); tone(440, 0.2, 'square', 0.2, 220, 0.05) },
+      miss: function () { tone(300, 0.12, 'sine', 0.35, 210) },
+      win: function () { tone(523, 0.1, 'triangle', 0.5); tone(659, 0.1, 'triangle', 0.5, null, 0.1); tone(784, 0.1, 'triangle', 0.5, null, 0.2); tone(1047, 0.26, 'triangle', 0.5, null, 0.3) },
+      lose: function () { tone(392, 0.16, 'triangle', 0.45, 330); tone(262, 0.34, 'triangle', 0.45, 196, 0.16) },
+      click: function () { tone(520, 0.05, 'triangle', 0.35) },
+      buy: function () { tone(784, 0.08, 'triangle', 0.45); tone(1047, 0.14, 'triangle', 0.45, null, 0.07) },
+      deny: function () { tone(200, 0.14, 'square', 0.22, 150) },
+      pause: function () { tone(440, 0.07, 'sine', 0.3, 330) }
+    }
+    function playSound (name) {
+      var fn = SOUNDS[name]
+      if (!fn || !ensureAudio()) return
+      var now = actx.currentTime
+      var gap = CR.CONFIG.sfxMinInterval
+      if (lastPlayed[name] != null && now - lastPlayed[name] < gap) return
+      lastPlayed[name] = now
+      try { fn() } catch (e) { /* 个别浏览器不支持指数斜坡时静默跳过 */ }
+    }
+    /** 浏览器要求先有用户手势才能出声：首次按下时调用一次。 */
+    function unlockAudio () {
+      var a = ensureAudio()
+      if (a && a.state === 'suspended' && a.resume) { try { a.resume() } catch (e) { /* 忽略 */ } }
+    }
+
     return {
       isWx: isWx,
       canvas: canvas,
@@ -135,7 +228,9 @@
       get height () { return height },
       get dpr () { return dpr },
       bindPointer: bindPointer,
-      onResize: onResize
+      onResize: onResize,
+      storage: { get: storageGet, set: storageSet },
+      audio: { play: playSound, unlock: unlockAudio, names: Object.keys(SOUNDS) }
     }
   }
 
