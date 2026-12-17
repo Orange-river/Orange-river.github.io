@@ -38,7 +38,7 @@
     this.failed = false
     this.timeLeft = this.data.timeLimit || C.modeTimeLimit
     this.escortHp = C.escortMaxHp
-    this.defendPrepZ = 3600
+    this.defendPrepZ = C.defendPrepZ || 3600
     this.defendReady = false
     this.fence = null
     this.squeeze = 0

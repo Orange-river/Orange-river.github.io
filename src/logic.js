@@ -22,6 +22,9 @@
   function randRange (rng, min, max) { return min + rng() * (max - min) }
   function pick (rng, arr) { return arr[Math.floor(rng() * arr.length)] }
 
+  var formationCache = {}
+  var formationCacheSize = 0
+
   function applyGate (count, option) {
     var c = count
     if (option.op === '*') c = c * option.value
@@ -139,6 +142,7 @@
     var skillClock = 0
     var dt = 1 / 120
     var steps = 0
+    var takenTotal = 0
     var baseMods = options.modifiers || buildModifiers(options.upgrades)
     while (hp > 0 && army.hp > 0 && steps < 60000) {
       if (!melee) {
@@ -155,6 +159,7 @@
       }
       var result = battleStep(army, hp, dt, melee, attackLevel, cfg, mods)
       hp = Math.max(0, hp - result.damage)
+      takenTotal += result.taken
       if (options.boss && hp > 0) {
         var targetPhase = hp <= maxHp * 0.33 ? 3 : (hp <= maxHp * 0.66 ? 2 : 1)
         while (phase < targetPhase && army.hp > 0) {
@@ -172,7 +177,7 @@
       steps++
     }
     return { won: hp <= 0 && army.hp > 0, count: army.count, hp: army.hp,
-      lost: startCount - army.count, enemyHp: hp, steps: steps, phase: phase }
+      lost: startCount - army.count, enemyHp: hp, steps: steps, phase: phase, takenTotal: takenTotal }
   }
 
   function battleLoss (player, hp, options) { return simulateBattle(player, hp, options).lost }
@@ -180,6 +185,10 @@
   function formationOffsets (drawN, gapX, gapZ) {
     var out = []
     if (drawN <= 0) return out
+    // 阵型每帧都要用，按「人数 + 量化后的间距」缓存，绘制层只读不写
+    var key = drawN + '|' + Math.round(gapX * 4) + '|' + Math.round(gapZ * 4)
+    var hit = formationCache[key]
+    if (hit) return hit
     var cols = Math.round(clamp(Math.sqrt(drawN) * 1.2, 4, 12))
     var rows = Math.ceil(drawN / cols)
     var n = 0
@@ -192,7 +201,22 @@
         n++
       }
     }
+    if (formationCacheSize > 600) { formationCache = {}; formationCacheSize = 0 }
+    formationCache[key] = out
+    formationCacheSize++
     return out
+  }
+
+  /** 营地犒赏价格：每买一次涨 35%，封顶后固定，保证金币长期有出口又不会瞬间花光。 */
+  function rewardCost (bought) {
+    var n = Math.max(0, bought || 0)
+    return Math.min(CFG.rewardMaxCost, Math.round(CFG.rewardBaseCost * Math.pow(CFG.rewardCostGrowth, n)))
+  }
+
+  /** 第 n 次征兵带来的额外开局兵力：随次数增长但有上限。 */
+  function rewardRecruitUnits (bought) {
+    var n = Math.max(0, bought || 0)
+    return Math.min(CFG.rewardRecruitMax, CFG.rewardRecruitBase + CFG.rewardRecruitGrowth * n)
   }
 
   function nodeTemplate () {
@@ -252,9 +276,12 @@
     upgrades = upgrades || {}
     // 只取输出类成长：敌人血量与仿真输出同步放大，相对挑战保持与第 1 关一致；体质仍是玩家自己的防御优势
     var outMods = buildModifiers(upgrades)
-    var mods = { damage: outMods.damage, fireRate: outMods.fireRate, recruit: outMods.recruit }
+    var mods = { damage: outMods.damage, fireRate: outMods.fireRate, recruit: outMods.recruit, incoming: outMods.incoming }
     var attackLevel = upgrades.attackLevel || 0
-    var hpPerUnit = 1
+    // 仿真必须用玩家真实的每兵生命与减伤（体质/强身/护甲/铁壁）。
+    // 旧版写死 1 点生命，等于按「脆皮玩家」调难度：体质 16 级时真实小兵有 17 点生命，
+    // 关卡却按 1 点生命回退到「刚好能过」，于是中后期怎么打都赢、防御成长变成白送的倍数优势
+    var hpPerUnit = Math.max(1, 1 + Math.max(0, upgrades.vitalityLevel || 0) * CFG.hpPerVitalityUpgrade + (outMods.hpBonus || 0))
     var rng = mulberry32(20261106 + levelIndex * 9973)
     var start = CFG.startCount + Math.min(levelIndex, 6) * 3
     var castleZ = 4350
@@ -276,13 +303,19 @@
     }
     var support = makeSupportItems(levelIndex, rng).concat(pickups).sort(byZ)
     assignFenceLeads(support)
-    // 难度曲线：前两关略松让玩家熟悉栅栏选边，第 3 关起与原口径一致
-    var diff = clamp(0.9 + levelIndex * 0.05, 0.9, 1.3) * scale
+    // 难度曲线：前两关略松让玩家熟悉栅栏选边，第 3 关起与原口径一致，9 关后继续增长到封顶
+    var diff = clamp(CFG.diffBase + levelIndex * CFG.diffPerLevel, CFG.diffBase, CFG.diffMax) * scale
     var nodes = nodeTemplate()
     var simArmy = { count: start, hpPerUnit: hpPerUnit, hp: start * hpPerUnit }
     var simType = 'shield'
     var si = 0
     var solvable = true
+    // 护送关多一条失败线：护送物被我方近战掉血拖死。仿真必须一起算，否则护送关会按「只看兵够不够」生成，
+    // 真打起来护送物必掉（实测第 14 关就是这样战败的）
+    var mode = Content.modeForLevel(levelIndex).id
+    var escortHp = CFG.escortMaxHp
+    var minKeep = 1
+    var battleTime = 0
     var unitCycle = ['cavalry', 'shield', 'archer', 'cavalry']
     var fenced = support.filter(isFenced)
     var lockedSide = null
@@ -351,36 +384,56 @@
         nd.widthRatio = 0.5
         hp = nd.hp
       }
+      var beforeCount = simArmy.count
       var result = simulateBattle(simArmy.count, hp, {
         startHp: simArmy.hp, playerType: simType, enemyType: nd.unitType,
         skill: nd.skill, boss: nd.boss, maxHp: nd.maxHp || hp,
-        attackLevel: attackLevel, modifiers: mods
+        attackLevel: attackLevel, modifiers: mods, hpPerUnit: hpPerUnit
       })
       simArmy = { count: result.count, hpPerUnit: hpPerUnit, hp: result.hp }
-      if (!result.won || simArmy.count <= 0) { solvable = false; break }
+      battleTime += result.steps / 120   // 仿真步长 1/120 秒
+      if (mode === 'escort') escortHp -= result.takenTotal * CFG.escortDamageFactor
+      // 可解判定留余量：每个战斗节点后至少保留 keepRatio 的兵力，避免出现「刚好剩 1 个兵」的极限关
+      var keep = Math.max(CFG.minKeepUnits, Math.round(beforeCount * CFG.keepRatio))
+      if (beforeCount > 0) minKeep = Math.min(minKeep, simArmy.count / beforeCount)
+      if (!result.won || simArmy.count < keep) { solvable = false; break }
+      if (mode === 'escort' && escortHp < CFG.escortMaxHp * CFG.escortKeepRatio) { solvable = false; break }
     }
 
     var items = support.concat(nodes)
     items.push({ type: 'castle', z: castleZ })
     items.sort(function (a, b) { return a.z - b.z })
+    // 限时关：时限按仿真通关时间（行军到 Boss + 各节点战斗）× 倍率生成，既真有压力又给慢手玩家留余量
+    // 守城关推进到布防线就停下原地迎敌，其余模式在 Boss 倒下时即通关，不必跑到城门
+    var speed = Math.min(CFG.maxSpeed, CFG.baseSpeed + levelIndex * CFG.speedGrowthPerLevel)
+    var lastNodeZ = nodes.length ? nodes[nodes.length - 1].z : castleZ
+    var runZ = mode === 'defend' ? (CFG.defendPrepZ || 3600) : lastNodeZ
+    var clearTime = runZ / speed + battleTime
+    var timeLimit = CFG.modeTimeLimit
+    if (mode === 'timed') {
+      timeLimit = Math.max(CFG.timedLimitMin, Math.min(CFG.modeTimeLimit, Math.round(clearTime * CFG.timedLimitFactor)))
+    }
     return {
       level: levelIndex, start: start, length: castleZ, items: items,
-      mode: Content.modeForLevel(levelIndex).id,
-      timeLimit: CFG.modeTimeLimit,
+      mode: mode,
+      timeLimit: timeLimit, clearTime: clearTime,
+      scale: scale, escortHp: Math.max(0, escortHp), minKeep: minKeep,
       bestPossible: Math.round(simArmy.count), solvable: solvable
     }
   }
 
   function generateLevel (levelIndex, upgrades) {
-    var scale = 1
-    var data = buildLevel(levelIndex, scale, upgrades)
-    var tries = 0
-    while (!data.solvable && tries < 8) {
-      scale *= 0.8
-      data = buildLevel(levelIndex, scale, upgrades)
-      tries++
+    var data = buildLevel(levelIndex, 1, upgrades)
+    if (data.solvable) return data
+    // 二分寻找「刚好能过」的最大缩放。旧版按 0.8 粗步长回退，会把难度曲线的增量整段抹平
+    // （1.6 封顶回退一步就退成 1.28，等于没加），现在让每关都贴着可解上限，难度曲线才真正生效
+    var lo = CFG.scaleMin, hi = 1, best = null
+    for (var i = 0; i < CFG.scaleSearchSteps; i++) {
+      var mid = (lo + hi) / 2
+      var probe = buildLevel(levelIndex, mid, upgrades)
+      if (probe.solvable) { best = probe; lo = mid } else { hi = mid }
     }
-    return data
+    return best || buildLevel(levelIndex, lo, upgrades)
   }
 
   // 随机事件结果在生成时确定，收集时只结算一次
@@ -423,7 +476,8 @@
     simulateBattle: simulateBattle, battleLoss: battleLoss, formationOffsets: formationOffsets,
     isFenced: isFenced, fenceStart: fenceStart, fenceEnd: fenceEnd, assignFenceLeads: assignFenceLeads,
     buildLevel: buildLevel, generateLevel: generateLevel, resolveEvent: resolveEvent,
-    talentChoices: talentChoices, equipmentOffers: equipmentOffers
+    talentChoices: talentChoices, equipmentOffers: equipmentOffers,
+    rewardCost: rewardCost, rewardRecruitUnits: rewardRecruitUnits
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = CR.Logic
