@@ -21,15 +21,21 @@
   }
 
   function fillEllipse (ctx, x, y, rx, ry, color) {
-    ctx.save()
-    ctx.translate(x, y)
-    ctx.scale(1, ry / rx)
+    if (!(rx > 0) || !(ry > 0)) return
     ctx.fillStyle = color
     ctx.beginPath()
-    ctx.arc(0, 0, rx, 0, Math.PI * 2)
+    if (ctx.ellipse) {
+      // 原生椭圆路径：省掉每个小人一次 save/translate/scale/restore
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2)
+    } else {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.scale(1, ry / rx)
+      ctx.arc(0, 0, rx, 0, Math.PI * 2)
+      ctx.restore()
+    }
     ctx.closePath()
     ctx.fill()
-    ctx.restore()
   }
 
   function strokeText (ctx, text, x, y, font, fill, width, align) {
@@ -55,10 +61,47 @@
 
   Renderer.prototype.resize = function (w, h) { this.w = w; this.h = h }
 
-  Renderer.prototype.buttonRect = function (yRatio) {
+  Renderer.prototype.buttonRectAt = function (y) {
     var bw = Math.min(280, this.w * 0.66)
     var bh = 60
-    return { x: (this.w - bw) / 2, y: this.h * yRatio, w: bw, h: bh }
+    return { x: (this.w - bw) / 2, y: y, w: bw, h: bh }
+  }
+
+  Renderer.prototype.buttonRect = function (yRatio) {
+    return this.buttonRectAt(this.h * yRatio)
+  }
+
+  // 右上角暂停按钮（避开金币与左侧属性条）
+  Renderer.prototype.pauseRect = function () {
+    var s = 40
+    return { x: this.w - s - 12, y: 58, w: s, h: s }
+  }
+
+  // 营地布局：装备卡片下方接「犒赏」一行，再下方是进入下一关的按钮，全部按实际高度排，不压字
+  Renderer.prototype.campLayout = function () {
+    var eq = this.equipmentRect(0)
+    var top = eq.y + eq.h + 10
+    var cardH = Math.max(60, Math.min(80, this.h * 0.09))
+    var cardY = top + 24
+    return {
+      labelY: top + 10,
+      cardY: cardY,
+      cardH: cardH,
+      btnY: Math.min(cardY + cardH + 14, this.h - 68)
+    }
+  }
+
+  Renderer.prototype.rewardRect = function (index) {
+    var gap = 8
+    var total = Math.min(410, this.w * 0.95)
+    var bw = (total - gap * 2) / 3
+    var left = (this.w - total) / 2
+    var lay = this.campLayout()
+    return { x: left + index * (bw + gap), y: lay.cardY, w: bw, h: lay.cardH }
+  }
+
+  Renderer.prototype.campButtonRect = function () {
+    return this.buttonRectAt(this.campLayout().btnY)
   }
 
   // 通关后的免费二选一升级按钮
@@ -87,17 +130,43 @@
     return { x: left + index * (bw + gap), y: this.h * 0.50, w: bw, h: 100 }
   }
 
+  // 背景渐变按画布尺寸缓存：每帧重建 4 个渐变对象在低端机上并不便宜
+  Renderer.prototype.gradients = function () {
+    var key = this.w + 'x' + this.h
+    if (this._gradKey === key) return this._gradCache
+    var ctx = this.ctx, w = this.w, h = this.h
+    var horizon = h * C.horizonRatio
+    var ground = h * C.playerLineRatio
+    var sky = ctx.createLinearGradient(0, 0, 0, h)
+    sky.addColorStop(0, C.color.skyTop)
+    sky.addColorStop(1, C.color.skyBottom)
+    var jadeL = ctx.createLinearGradient(0, 0, w / 2, 0)
+    jadeL.addColorStop(0, C.color.jadeDark)
+    jadeL.addColorStop(0.6, C.color.jade)
+    jadeL.addColorStop(1, C.color.jadeLight)
+    var jadeR = ctx.createLinearGradient(w, 0, w / 2, 0)
+    jadeR.addColorStop(0, C.color.jadeDark)
+    jadeR.addColorStop(0.6, C.color.jade)
+    jadeR.addColorStop(1, C.color.jadeLight)
+    var farS = C.perspectiveK / (C.perspectiveK + C.viewFar)
+    var farY = horizon + (ground - horizon) * farS
+    var fog = ctx.createLinearGradient(0, farY - h * 0.02, 0, farY + h * 0.1)
+    fog.addColorStop(0, 'rgba(238,224,180,0.45)')
+    fog.addColorStop(1, 'rgba(238,224,180,0)')
+    this._gradKey = key
+    this._gradCache = { sky: sky, jadeL: jadeL, jadeR: jadeR, fog: fog }
+    return this._gradCache
+  }
+
   // 翡翠峡谷 + 黄沙跑道背景
   Renderer.prototype.background = function (traveled) {
     var ctx = this.ctx, w = this.w, h = this.h
     var horizon = h * C.horizonRatio
     var ground = h * C.playerLineRatio
+    var grad = this.gradients()
 
     // 暖黄天空
-    var sky = ctx.createLinearGradient(0, 0, 0, h)
-    sky.addColorStop(0, C.color.skyTop)
-    sky.addColorStop(1, C.color.skyBottom)
-    ctx.fillStyle = sky
+    ctx.fillStyle = grad.sky
     ctx.fillRect(0, 0, w, h)
 
     var N = 24
@@ -119,8 +188,8 @@
     var vpY = horizon
 
     // 左右翡翠水晶山壁（屏幕边缘到跑道边界，向消失点收敛）
-    this.drawJadeWall(leftPts, true, vpX, vpY)
-    this.drawJadeWall(rightPts, false, vpX, vpY)
+    this.drawJadeWall(leftPts, true, vpX, vpY, grad.jadeL)
+    this.drawJadeWall(rightPts, false, vpX, vpY, grad.jadeR)
 
     // 跑道褐色护墙条带
     ctx.beginPath()
@@ -177,15 +246,12 @@
     // 远端景深雾
     var farS = C.perspectiveK / (C.perspectiveK + C.viewFar)
     var farY = horizon + (ground - horizon) * farS
-    var fogGrad = ctx.createLinearGradient(0, farY - h * 0.02, 0, farY + h * 0.1)
-    fogGrad.addColorStop(0, 'rgba(238,224,180,0.45)')
-    fogGrad.addColorStop(1, 'rgba(238,224,180,0)')
-    ctx.fillStyle = fogGrad
+    ctx.fillStyle = grad.fog
     ctx.fillRect(0, farY - h * 0.02, w, h * 0.12)
   }
 
   // 单侧翡翠山壁：多边形 + 水平渐变 + 向消失点收敛的水晶棱线
-  Renderer.prototype.drawJadeWall = function (edgePts, isLeft, vpX, vpY) {
+  Renderer.prototype.drawJadeWall = function (edgePts, isLeft, vpX, vpY, gradient) {
     var ctx = this.ctx, w = this.w, h = this.h
     var near = edgePts[0]
     ctx.beginPath()
@@ -201,11 +267,7 @@
       ctx.lineTo(near.x, h)
     }
     ctx.closePath()
-    var g = ctx.createLinearGradient(isLeft ? 0 : w, 0, vpX, 0)
-    g.addColorStop(0, C.color.jadeDark)
-    g.addColorStop(0.6, C.color.jade)
-    g.addColorStop(1, C.color.jadeLight)
-    ctx.fillStyle = g
+    ctx.fillStyle = gradient
     ctx.fill()
 
     // 水晶切面棱线：从近端边缘等分点汇向消失点
@@ -250,6 +312,7 @@
   }
 
   // 椭圆盘人群（玩家用）；兵越多横向间距自动收窄，且整阵约束在给定边界内（栅栏贴身时为半侧跑道）
+  // 返回 { topY, topR }：最高（最远）那个小人的屏幕位置，供头顶数字定位
   Renderer.prototype.crowd = function (centerX, baseZ, count, colors, phase, scaleMul, bounds) {
     var w = this.w
     var level = this.level
@@ -267,20 +330,26 @@
     // 靠边时把整阵中心向内收，保证左右缘都在边界内
     var rowW = (cols - 1) * gapX
     centerX = L.clamp(centerX, limL + rowW / 2 + 2, limR - rowW / 2 - 2)
-    var units = []
+    // 偏移表本身就是「远 → 近」顺序（dz 递减），透视下 y 单调递增，直接顺序绘制即可，无需每帧排序
+    var topY = Infinity
+    var topR = 0
     for (var i = 0; i < offs.length; i++) {
       var pr = level.project(baseZ + offs[i].dz)
       var s = pr.s
       var r = w * C.unitRadiusRatio * s * (scaleMul || 1)
-      units.push({ x: level.projX(centerX + offs[i].dx, s), y: pr.sy, r: r, phase: phase + i * 0.5 })
+      this.unit(level.projX(centerX + offs[i].dx, s), pr.sy, r, colors, phase + i * 0.5)
+      if (pr.sy < topY) { topY = pr.sy; topR = r }
     }
-    units.sort(function (a, b) { return a.y - b.y })
-    for (var k = 0; k < units.length; k++) this.unit(units[k].x, units[k].y, units[k].r, colors, units[k].phase)
-    return units
+    return { topY: topY, topR: topR }
   }
 
-  // 矩形方阵偏移：把红兵铺成填满通道宽度的人潮
+  // 矩形方阵偏移：把红兵铺成填满通道宽度的人潮（同样按人数缓存，顺序为远 → 近）
+  var waveCache = {}
+  var waveCacheSize = 0
   function waveOffsets (drawN, widthX, gapX, gapZ) {
+    var key = drawN + '|' + Math.round(widthX) + '|' + Math.round(gapX * 4) + '|' + Math.round(gapZ * 4)
+    var hit = waveCache[key]
+    if (hit) return hit
     var cols = Math.max(4, Math.round(widthX / gapX))
     var rows = Math.ceil(drawN / cols)
     var out = []
@@ -294,6 +363,9 @@
         n++
       }
     }
+    if (waveCacheSize > 600) { waveCache = {}; waveCacheSize = 0 }
+    waveCache[key] = out
+    waveCacheSize++
     return out
   }
 
@@ -305,11 +377,9 @@
       dark: C.color.playerDark, skin: C.color.playerSkin
     }
     var scaleMul = 1 + player.pulse * 0.14
-    var units = this.crowd(player.x, level.traveled, player.count, palette, player.phase, scaleMul, level.crowdBounds(player))
-    if (player.count > 0 && units.length) {
-      var top = units[0]
-      for (var i = 1; i < units.length; i++) if (units[i].y < top.y) top = units[i]
-      strokeText(this.ctx, String(Math.round(player.count)), player.x, Math.max(46, top.y - top.r * 3.2),
+    var top = this.crowd(player.x, level.traveled, player.count, palette, player.phase, scaleMul, level.crowdBounds(player))
+    if (player.count > 0 && top.topY < Infinity) {
+      strokeText(this.ctx, String(Math.round(player.count)), player.x, Math.max(46, top.topY - top.topR * 3.2),
         'bold ' + Math.round(this.w * 0.085) + 'px Arial', C.color.hudText, this.w)
     }
   }
@@ -331,18 +401,16 @@
     var gapX = w * C.enemyUnitRatio * 1.9
     var gapZ = w * C.formationDepthGapRatio * 0.9
     var offs = waveOffsets(drawN, widthX, gapX, gapZ)
-    var units = []
+    var topY = Infinity
+    var baseZ = item.z - (item._adv || 0)
     for (var i = 0; i < offs.length; i++) {
-      var p = level.project(item.z - (item._adv || 0) + offs[i].dz)
+      var p = level.project(baseZ + offs[i].dz)
       var r = w * C.enemyUnitRatio * p.s
-      units.push({ x: level.projX(b.cx + offs[i].dx, p.s), y: p.sy, r: r, phase: 2 + i * 0.4 })
+      this.unit(level.projX(b.cx + offs[i].dx, p.s), p.sy, r, palette, 2 + i * 0.4)
+      if (p.sy < topY) topY = p.sy
     }
-    units.sort(function (a, b2) { return a.y - b2.y })
-    for (var k = 0; k < units.length; k++) this.unit(units[k].x, units[k].y, units[k].r, palette, units[k].phase)
 
-    if (units.length) {
-      var topY = units[0].y
-      for (var u = 1; u < units.length; u++) if (units[u].y < topY) topY = units[u].y
+    if (offs.length) {
       var fs = Math.max(13, Math.round(w * 0.08 * s))
       strokeText(ctx, String(alive), level.projX(b.cx, s), Math.max(38, topY - w * 0.05 * s),
         'bold ' + fs + 'px Arial', '#ffe3e3', w)
@@ -884,12 +952,12 @@
     this.ctx.fillRect(0, 0, this.w, this.h)
   }
 
-  Renderer.prototype.button = function (rect, text) {
+  Renderer.prototype.button = function (rect, text, color, dark) {
     var ctx = this.ctx
-    ctx.fillStyle = C.color.buttonDark
+    ctx.fillStyle = dark || C.color.buttonDark
     roundRect(ctx, rect.x, rect.y + 4, rect.w, rect.h, 14)
     ctx.fill()
-    ctx.fillStyle = C.color.button
+    ctx.fillStyle = color || C.color.button
     roundRect(ctx, rect.x, rect.y, rect.w, rect.h, 14)
     ctx.fill()
     ctx.fillStyle = '#fff'
@@ -897,6 +965,28 @@
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText(text, rect.x + rect.w / 2, rect.y + rect.h / 2)
+  }
+
+  // 右上角暂停按钮：两块白色竖条
+  Renderer.prototype.pauseButton = function () {
+    var ctx = this.ctx
+    var r = this.pauseRect()
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'
+    roundRect(ctx, r.x, r.y, r.w, r.h, 12)
+    ctx.fill()
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(r.x + r.w * 0.30, r.y + r.h * 0.26, r.w * 0.14, r.h * 0.48)
+    ctx.fillRect(r.x + r.w * 0.56, r.y + r.h * 0.26, r.w * 0.14, r.h * 0.48)
+  }
+
+  // 暂停面板：继续 / 声音开关 / 回菜单
+  Renderer.prototype.pausePanel = function (muted) {
+    this.panel()
+    this.title('已暂停', this.h * 0.30, 0.10, C.color.gold)
+    this.line('按 P 或 Esc 也能继续 · 按 M 切换声音', this.h * 0.40, 0.034, '#e9eee9')
+    this.button(this.buttonRect(0.50), '继续游戏')
+    this.button(this.buttonRect(0.60), muted ? '声音：关 · 点此开启' : '声音：开 · 点此静音', '#4b5563', '#374151')
+    this.button(this.buttonRect(0.70), '回到菜单', '#8a5a2b', '#6b4420')
   }
 
   Renderer.prototype.upgradeButton = function (rect, title, detail, color, dark) {
@@ -946,7 +1036,8 @@
   }
 
   // 主渲染：远→近绘制世界（含栅栏分段），玩家最后覆盖
-  Renderer.prototype.world = function (level, player, fx, coins) {
+  // showHud 传 false 时不画左上角信息条：营地/结算等全屏面板自带同样的信息，避免与面板标题叠字
+  Renderer.prototype.world = function (level, player, fx, coins, showHud) {
     this.level = level
     this.playerRef = player
     this.clock = Date.now()
@@ -975,7 +1066,7 @@
     this.escort(level)
     if (player.count > 0) this.player(player)
     this.fx(fx)
-    this.hud(level, player, coins)
+    if (showHud !== false) this.hud(level, player, coins)
   }
 
   CR.Renderer = Renderer

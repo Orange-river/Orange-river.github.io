@@ -19,7 +19,8 @@
     this.unitType = 'shield'
     this.mods = CR.Logic.buildModifiers(upgrades)
     this.hpPerUnit = 1 + this.vitalityLevel * C.hpPerVitalityUpgrade + this.mods.hpBonus
-    this.damageMultiplier = this.mods.damage
+    // bonusDamage 来自营地犒赏「磨刀」：只加我方伤害，不参与敌人强度放大，所以是实打实的优势
+    this.damageMultiplier = this.mods.damage * (1 + (upgrades.bonusDamage || 0))
     this.fireRateMultiplier = this.mods.fireRate
     this.incomingMultiplier = this.mods.incoming
     this.recruitMultiplier = this.mods.recruit
