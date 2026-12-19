@@ -76,11 +76,10 @@
     .mini-flow { display: grid; gap: 10px; margin-top: 26px; }
     .mini-flow span { display: flex; align-items: center; gap: 10px; color: #cfe0d6; font-size: 13px; }
     .mini-flow i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 14px var(--accent-2); }
-    .metric-strip { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin: 12px 0 76px; }
-    .metric { padding: 25px; background: rgba(255,255,255,.018); border-right: 1px solid var(--line); transition: .2s ease; }
-    .metric:last-child { border-right: 0; }
+    .metric-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin: 12px 0 76px; }
+    .metric { padding: 22px 20px; background: var(--bg-soft); transition: .2s ease; }
     .metric:hover { background: rgba(184,243,107,.045); }
-    .metric strong { display: block; color: var(--text); font-size: clamp(19px, 2vw, 25px); line-height: 1.25; white-space: nowrap; }
+    .metric strong { display: block; color: var(--text); font-size: clamp(16px, 1.6vw, 21px); line-height: 1.3; }
     .metric span { color: var(--muted); font-size: 12px; }
     .section { padding: 62px 0; }
     .section-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 30px; }
@@ -141,14 +140,21 @@
     .loop span { padding: 10px 14px; border-radius: 12px; background: rgba(98,223,194,.07); color: #d9ebe2; }
     .loop i { color: var(--accent); font-style: normal; }
     .graph-wrap { padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: rgba(255,255,255,.018); overflow-x: auto; }
-    .graph { display: block; width: 100%; min-width: 760px; height: auto; }
-    .graph-link { stroke: rgba(159,181,170,.24); stroke-width: 1.4; }
-    .graph-node { cursor: pointer; }
+    .graph { display: block; width: 100%; min-width: 920px; height: auto; }
+    .graph-link { fill: none; stroke: rgba(159,181,170,.24); stroke-width: 1.4; transition: .18s; }
+    .graph-node { cursor: pointer; transition: opacity .18s; }
     .graph-node rect { fill: #142b24; stroke: rgba(98,223,194,.32); transition: .2s; }
-    .graph-node:hover rect { fill: #1d3b30; stroke: var(--accent); }
+    .graph-node.capability { cursor: default; }
     .graph-node.capability rect { fill: rgba(255,255,255,.025); stroke: var(--line); }
-    .graph-node text { fill: var(--text); font-size: 15px; text-anchor: middle; pointer-events: none; }
+    .graph-node:not(.capability):hover rect { fill: #1d3b30; stroke: var(--accent); }
+    .graph-node text { fill: var(--text); font-size: 14px; text-anchor: middle; pointer-events: none; }
     .graph-node .sub { fill: var(--muted); font-size: 10px; }
+    .graph-wrap.focus .graph-link { opacity: .08; }
+    .graph-wrap.focus .graph-link.on { opacity: 1; stroke: var(--accent); stroke-width: 2; }
+    .graph-wrap.focus .graph-node { opacity: .35; }
+    .graph-wrap.focus .graph-node.on { opacity: 1; }
+    .graph-wrap.focus .graph-node.on rect { stroke: var(--accent); fill: #1a342b; }
+    .graph-wrap.focus .graph-node.capability.on rect { fill: rgba(184,243,107,.08); }
     .legend { display: flex; gap: 18px; padding: 14px 10px 6px; color: var(--muted); font-size: 12px; }
     .legend i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 3px; background: var(--accent-2); }
     .legend span:last-child i { background: #51675d; }
@@ -160,9 +166,6 @@
       .hero { grid-template-columns: 1fr; padding-top: 58px; gap: 34px; }
       .hero-panel { max-width: 580px; }
       .metric-strip { grid-template-columns: repeat(2, 1fr); }
-      .metric:nth-child(2) { border-right: 0; }
-      .metric:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
-      .metric strong { white-space: normal; }
       .grid-3 { grid-template-columns: repeat(2, minmax(0,1fr)); }
       .method-flow { grid-template-columns: repeat(2, 1fr); }
       .section-head { align-items: start; flex-direction: column; }
@@ -209,7 +212,7 @@
   <footer>
     <div class="shell footer-inner">
       <div><strong>AI 落地案例集</strong><br><span>让技术能力进入业务流程，让项目成果能够被量化、被复用。</span></div>
-      <div><span>案例与场景实践均已脱敏；正式项目数据来自复盘材料。</span><br><span>培训与演示条目仅陈述现场已跑通成果，不等同客户全量上线或收益承诺。</span></div>
+      <div><span>案例与场景实践均已脱敏；正式项目数据来自复盘与交付材料。</span><br><span>培训与演示条目仅陈述现场已跑通成果，不等同客户全量上线或收益承诺。</span></div>
     </div>
   </footer>
 
@@ -220,6 +223,7 @@
         id: "manufacturing",
         index: "CASE A",
         industry: "制造业",
+        short: "汽车零部件制造",
         title: "某汽车零部件冲压焊接制造企业（华东）",
         summary: "以主数据治理为底座，落地需求计划、车间台账与计件核算，让排产判断从跨表查数、反复电话确认，进入可对账的数字化流程。",
         background: "企业为多家外资主机厂及一级供应商配套，约 200 人、旺季 300 人以上，在产件号 3,000+。项目启动前，计划科完成一轮排产需跨多张表查数 2–3 小时、打出 40 余通电话，底层存在档案混码、纸质台账、库存数据长期未更新等问题。",
@@ -239,6 +243,7 @@
         id: "testing",
         index: "CASE B",
         industry: "工程检测",
+        short: "第三方工程检测",
         title: "某第三方工程检测机构",
         summary: "围绕检测业务的合规与责任链，落地“委托—任务—报告”核心链路，让需求、现场证据和报告版本进入同一套可追溯业务骨架。",
         background: "机构在既有 OA 与检测业务系统基础上，升级建设覆盖资质管理与项目管理的业务 2.0 平台，重点解决同一信息重复录入、报告依赖人工套模板修改、版本与责任难追溯等问题，并满足原始记录不可删改、印章资质受控、盲样身份保密、现场数据敏感等行业合规要求。",
@@ -258,6 +263,7 @@
         id: "geo-brand",
         index: "CASE C",
         industry: "GEO 运营",
+        short: "键鼠品牌 GEO",
         title: "某头部键鼠外设品牌（华东）",
         summary: "围绕品牌词、产品词、场景词与企业采购问题，建立主流 AI 入口监测和内容投放体系，让品牌在生成式搜索中被稳定提及与引用。",
         background: "企业为头部键鼠外设品牌，业务覆盖电竞、网吧等主流键鼠采购与使用场景，需要提升品牌在主流 AI 入口中的可见度与引用稳定性。",
@@ -277,6 +283,7 @@
         id: "geo-tech",
         index: "CASE D",
         industry: "GEO 运营",
+        short: "科技企业 GEO",
         title: "某多业务线科技企业",
         summary: "以 121 个真实客户问题为基线，组合官网、百科、工商与招聘信源，按“探针—验证—放大”推进多业务线 GEO 运营。",
         background: "企业拥有多条业务线与多款产品，需要系统提升 AI 入口中的有效识别、品牌认知准确率，以及非品牌问题的稳定回答能力。",
@@ -291,6 +298,126 @@
           ["0 → 6–8 个", "非品牌问题稳定回答"]
         ],
         capabilities: ["GEO 运营", "内容投放", "效果监测"]
+      },
+      {
+        id: "wind-drawing",
+        index: "CASE E",
+        industry: "制造业",
+        short: "风电紧固件图纸",
+        title: "某风电紧固件制造企业（B端）",
+        summary: "从客户图纸到标准转换图再到工序卡，用“模板图纸—JSON 映射”把 AI 辅助工艺设计做成可验收的工业级链路。",
+        background: "该企业面向风电紧固件制造，工艺设计需要把客户图纸转换为企业标准图，再编制包含下料参数与机械字段的工序卡。原有流程依赖人工逐张识图、查表、计算与填卡，字段多、口径细；如果让 AI 直接生成图纸，又存在幻觉风险，难以满足工业级精度要求。",
+        time: "2026 年 5–7 月驻场交付，一期 PoC 成功落地并通过企业技术部初步验收。",
+        scope: "面向“客户图纸→企业转换图→工序卡”全链路，搭建 AI 辅助工艺设计系统：设计“标准化模板图纸—JSON 映射”架构，用结构化 JSON 作为中间标准；基于多模态模型构建视觉抽取模块，与车间工人对齐标注规范并建立品类标准模板库，通过 15 个 Golden Cases 完成图纸字段映射；构建工序卡生成 Agent，预置工序卡编排 Skill 与计算口径规则库，自动匹配模板、计算下料参数并填充工序卡机械字段。",
+        effect: "一期 PoC 成功落地，字段抽取准确率 90%+、标准查表展开 95%+、工序卡填充率 80%+，获企业技术部初步验收通过；以 JSON 中间标准替代直接生成，从源头控制 AI 生图幻觉风险，实现工艺流程卡的半自动生成并沉淀可复用品类模板库。",
+        primary: "90%+ 字段抽取准确率",
+        primaryLabel: "一期 PoC 通过技术部初步验收",
+        metrics: [
+          ["90%+", "图纸字段抽取准确率"],
+          ["95%+", "标准查表展开"],
+          ["80%+", "工序卡填充率"]
+        ],
+        capabilities: ["业务调研", "多模态识别", "数据治理", "Agent 编排", "确定性生成"]
+      },
+      {
+        id: "coffee-copilot",
+        index: "CASE F",
+        industry: "消费零售",
+        short: "咖啡品牌经营数据",
+        title: "某新消费咖啡品牌（A端）",
+        summary: "把旺店通、金蝶 K3、飞书 POS 等数据源接进 AI 经营大脑，让管理者在飞书里用自然语言秒查跨部门经营数据。",
+        background: "企业原有经营数据分散在电商、财务与门店 POS 等多个系统，管理者查一个数往往要等多个部门花数小时汇总；同时业务口径不统一、Text to SQL 容易答错，制约 AI 直接进入经营分析。",
+        time: "2026 年 5–7 月驻场交付，Phase 1（CEO 侧）核心交付已完成。",
+        scope: "主导 Phase 1 核心数据链路打通：完成旺店通、金蝶 K3、飞书 POS 等多数据源接入与调试；基于 AI Agent 执行框架搭建经营数据大脑，编写数据口径与查询规则 Skill；完成财务、采购、应收明细表的 SQL 梳理与计算口径对齐，将业务规则迁移至 Text to SQL；设计数据汇聚层，通过数据分类与聚合引导大模型正确路由。",
+        effect: "Phase 1（CEO 侧）核心交付全部完成，管理者可在飞书内用自然语言查询跨部门经营数据；数据精度对齐与查询覆盖扩展完成优化交付验证，数据准确率约 98.5%+，跨部门取数从“等 n 个部门 n 小时”变为秒级自助查询。",
+        primary: "98.5%+ 数据准确率",
+        primaryLabel: "Phase 1 CEO 侧核心交付完成",
+        metrics: [
+          ["98.5%+", "经营数据查询准确率"],
+          ["多数据源", "旺店通、金蝶 K3、飞书 POS 接入"],
+          ["自然语言", "飞书内秒查跨部门经营数据"]
+        ],
+        capabilities: ["数据治理", "智能问数", "系统集成"]
+      },
+      {
+        id: "member-space",
+        index: "CASE G",
+        industry: "园区与空间",
+        short: "AI 空间会员小程序",
+        title: "某 AI 主题会员空间（C端）",
+        summary: "把咖啡、疗愈舱、活动社交等线下场景装进一个会员小程序，用扫码签到、积分账本和活动运营把客流沉淀成会员资产。",
+        background: "园区设有联合办公、咖啡、疗愈设备等多元场景，日常举办行业活动并承载大量创业者客流，但运营高度依赖线下人力，用户资产无法沉淀，也难以持续触达会员。项目需要把分散的线下场景整合为统一的会员运营入口，覆盖微信小程序用户端与运营管理后台。",
+        time: "2026 年 5–8 月开发上线，微信正式版 1.1.1 于 2026 年 8 月上线。",
+        scope: "完成 22 页微信小程序、三角色运营后台与独立现场核销台：覆盖会员分档与积分账本、券包、活动报名与留资、扫一扫直达签到、疗愈舱预约、园区与室内导览；支持运营和店员自助完成活动维护、发券与预约核销；接入 AI 能力，完成 SSOT 蓝图与 Agent OS 能力底座建设。",
+        effect: "微信正式版 1.1.1 于 2026 年 8 月上线，会员与活动运营已转入线上日常运行；通过图片资源压缩、按使用频率拆分加载与“扫一扫直达签到”改版，连续通过多轮小程序审核；相关前后端能力与核心资产可复用于后续同类线下空间项目。",
+        primary: "22 页小程序上线",
+        primaryLabel: "微信正式版 1.1.1 已运行",
+        metrics: [
+          ["22 页", "会员小程序页面"],
+          ["3 类角色", "运营后台与现场核销台"],
+          ["1.1.1", "微信正式版 2026.08 上线"]
+        ],
+        capabilities: ["全栈开发", "系统集成", "权限合规"]
+      },
+      {
+        id: "ai-gateway",
+        index: "CASE H",
+        industry: "AI 平台",
+        short: "AI 接口管理平台",
+        title: "某企业统一 AI 接口管理平台",
+        summary: "把多家模型接口、三种计价方式、订阅充值与操作审计收进一套平台，让客户和内部业务线共用一个模型调用入口。",
+        background: "企业要把 AI 模型调用能力对外提供，做成按调用量计费的 MaaS 平台。不同模型厂商的接口、价格与频率限制各不相同，业务线各自接入会造成密钥散落、客户超用、台账对账困难，需要从零搭建统一入口、账号体系与可管理台账。",
+        time: "2026 年 10–12 月独立完成从选型到上线，平台已生产运行。",
+        scope: "独立完成技术选型、部署方案与业务表设计，开发前端页面和全部后端接口：渠道与模型管理、令牌发放与额度控制、订阅套餐与兑换码充值、按时段打折并保留操作审计、调用日志与用量报表、四套在线调试台；将文字按用量、图片按张、视频按时长三种计价方式收进同一套规则；长耗时生成改为“提交后先返回、结果好了再取”的异步模式；价格调整与额度变更全程留痕。",
+        effect: "平台已上线运行，成为公司对外客户和内部业务线调用模型的统一入口；客户从注册、充值、建密钥到查用量、对账单全程自助，运营无需逐个手工开通；每笔调用可追溯到模型、用量与扣费，新模型接入与价格调整由运营在后台完成、无需发版。",
+        primary: "3 种计价 · 一套规则",
+        primaryLabel: "已上线，统一模型调用入口",
+        metrics: [
+          ["4 套", "在线调试台"],
+          ["3 种", "按用量 / 按张 / 按时长计价"],
+          ["全程自助", "注册到对账无需人工开通"]
+        ],
+        capabilities: ["全栈开发", "系统集成", "平台工程", "权限合规"]
+      },
+      {
+        id: "park-agent",
+        index: "CASE I",
+        industry: "园区与空间",
+        short: "产业园区管理 Agent",
+        title: "某产业园区运营管理 Agent 平台",
+        summary: "把几百家企业的工商、租约、走访、工单与风险串成一条时间线，再用只读智能体和 LangGraph 工作流把“查企业、评风险、给建议”自动化。",
+        background: "园区运营方管理几百家企业，招商、租约、走访和风险预警全靠 Excel 与人工盯：租约到期没人提醒，企业出问题常在看新闻后才知道，月底报告要手写两三天。运营方需要一套带 AI 能力的管理平台，对内管好企业台账、做好稳商，对外即时监测目标企业动向、辅助招商。",
+        time: "2026 年 11 月一期试点落地，持续按客户需求迭代与运维。",
+        scope: "负责前端全部页面与角色权限：平台管理员、园区管理员、招商、企业服务、领导各有视图；覆盖工作台、企业监测、企业档案、运营台账、企业服务、报告中心；搭建企业监测智能体，基于 ReAct 范式仅开放只读工具、单次问答最多 4 轮、答案附带来源；将智能体后端封装为 MCP 工具可独立部署并接入 SaaS 智能体平台；用 LangGraph 将“查企业、评风险、给建议”拆成三个固定环节顺序执行。",
+        effect: "一期已于 2026 年 11 月完成试点落地，并持续基于客户需求改进与运维；园区企业台账、租约到期、风险分布、走访与报告进入统一平台，管理动作可按角色分权；企业动态监测实现从查询、风险判断到建议输出的全流程 AI 化执行，每条答案可回溯来源。",
+        primary: "全流程 AI 企业监测",
+        primaryLabel: "园区级平台 · 2026.11 试点落地",
+        metrics: [
+          ["5 类角色", "多园区分级分权视图"],
+          ["最多 4 轮", "只读智能体问答与来源回溯"],
+          ["3 个环节", "查企业 → 评风险 → 给建议"]
+        ],
+        capabilities: ["业务调研", "流程重构", "Agent 编排", "智能问数", "权限合规"]
+      },
+      {
+        id: "finance-advisor",
+        index: "CASE J",
+        industry: "金融服务",
+        short: "融资顾问多智能体",
+        title: "某融资服务企业多智能体系统",
+        summary: "把资料解析、征信分析、产品匹配、合规审查与方案撰写拆成多个 AI 角色，背后挂上 900+ 条有来源、有复核人的区域银行产品库。",
+        background: "融资服务公司的客户经理需要快速判断“这家企业能申请哪些银行贷款、要准备哪些材料”，过去依赖人工翻产品手册、逐家银行询问；客户没有现成的银行产品库，而金融建议又不能给错，每条结论都要有依据。",
+        time: "2026 年 10 月签约交付，已在客户侧投入日常使用。",
+        scope: "独立完成需求对接、方案设计到交付：把融资顾问工作流拆成资料解析、征信分析、经营分析、产品匹配、合规审查、方案撰写等多个角色，定义职责、输入输出与交接顺序；设计技能模块与 MCP 服务为智能体提供工具和规则；自建 900+ 条区域银行产品库，每条记录来源、采集时间与复核人，用定向爬虫采集并与对接人完成真实性审计；输出方案中每条建议标注依据出处。",
+        effect: "2026 年 10 月签约交付并在客户侧日常使用；客户经理从翻手册、逐家询问转为由多智能体给出匹配产品与材料清单，每条建议可追溯依据，不给无来源的结论；后续版本持续落地不符合条件的筛除台账、负债核对口径、材料自动识别等改进需求，客户开始主动整理业务规则反哺系统，项目沉淀出可复用的融资顾问专家团底座与完整交付文档。",
+        primary: "900+ 条银行产品库",
+        primaryLabel: "已签约交付并日常使用",
+        metrics: [
+          ["900+ 条", "区域银行产品，逐条可追溯"],
+          ["多角色", "解析、征信、匹配、合规、撰写"],
+          ["可溯源", "每条建议标注依据出处"]
+        ],
+        capabilities: ["业务调研", "Agent 编排", "知识检索", "可溯源生成", "权限合规"]
       }
     ];
 
@@ -401,30 +528,12 @@
       ["持续运营", "保留监测与复测机制，让能力随业务持续迭代。"]
     ];
 
-    const GRAPH = {
-      capabilities: [
-        { id: "research", label: "业务调研", x: 115, y: 100 },
-        { id: "data", label: "数据治理", x: 115, y: 215 },
-        { id: "process", label: "流程重构", x: 115, y: 330 },
-        { id: "system", label: "系统集成", x: 115, y: 445 },
-        { id: "geo", label: "GEO 运营", x: 500, y: 100 },
-        { id: "monitor", label: "效果监测", x: 500, y: 215 },
-        { id: "content", label: "内容投放", x: 500, y: 330 },
-        { id: "compliance", label: "权限与合规", x: 500, y: 445 }
-      ],
-      cases: [
-        { id: "manufacturing", label: "汽车零部件制造", x: 855, y: 155 },
-        { id: "testing", label: "第三方工程检测", x: 855, y: 315 },
-        { id: "geo-brand", label: "键鼠品牌 GEO", x: 855, y: 475 },
-        { id: "geo-tech", label: "科技企业 GEO", x: 855, y: 555 }
-      ],
-      links: [
-        ["research","manufacturing"],["data","manufacturing"],["process","manufacturing"],["system","manufacturing"],
-        ["research","testing"],["process","testing"],["system","testing"],["compliance","testing"],
-        ["geo","geo-brand"],["monitor","geo-brand"],["content","geo-brand"],
-        ["geo","geo-tech"],["monitor","geo-tech"],["content","geo-tech"]
-      ]
-    };
+    /* 图谱能力节点顺序；案例节点与连线由 CASES.capabilities 自动生成，新增案例无需改图谱 */
+    const CAPABILITY_ORDER = [
+      "业务调研", "数据治理", "流程重构", "系统集成", "权限合规", "确定性生成",
+      "多模态识别", "Agent 编排", "智能问数", "知识检索", "可溯源生成",
+      "全栈开发", "平台工程", "GEO 运营", "内容投放", "效果监测"
+    ];
 
     /* ===== 视图层：纯函数组合页面，不直接修改业务数据 ===== */
     const state = { industry: "全部", query: "" };
@@ -458,7 +567,7 @@
           <div>
             <span class="eyebrow">AI Delivery · Field Proven</span>
             <h1>让 AI 进入业务现场，<br>交付<em>看得见的结果</em></h1>
-            <p class="hero-copy">不只展示模型能做什么，更展示它如何进入订单、库存、委托、报告与 AI 搜索入口——从数据治理到流程重构，从确定性生成到 GEO 运营。</p>
+            <p class="hero-copy">不只展示模型能做什么，更展示它如何进入订单、库存、图纸、经营数据、委托、报告与 AI 搜索入口——从数据治理、多模态识别到 Agent 编排，从确定性生成到 GEO 运营。</p>
             <div class="actions"><a class="btn btn-primary" href="#cases">进入案例库 ${arrow}</a><a class="btn" href="#insights">先看行业判断</a></div>
           </div>
           <div class="hero-panel">
@@ -472,7 +581,7 @@
           ${CASES.map(c => `<a class="metric" href="#case/${c.id}"><strong>${c.primary}</strong><span>${c.primaryLabel}</span></a>`).join("")}
         </div>
         <div class="section">
-          <div class="section-head"><div><span class="eyebrow">Selected Cases</span><h2>四条路径，同一个目标：<br>让结果进入业务账</h2></div><p>制造与工程检测深入核心流程，GEO 案例经营 AI 入口中的品牌认知；点击任一案例查看项目背景、范围与结果。</p></div>
+          <div class="section-head"><div><span class="eyebrow">Selected Cases</span><h2>十段一线实践，同一个目标：<br>让结果进入业务账</h2></div><p>覆盖制造、工程检测、消费零售、园区空间、AI 平台、金融服务与 GEO 运营；点击任一案例查看项目背景、范围与结果。</p></div>
           <div class="grid-2">${CASES.map(caseCard).join("")}</div>
         </div>
         <div class="section">
@@ -504,7 +613,7 @@
       const list = filteredCases();
       const industries = ["全部", ...new Set(CASES.map(c => c.industry))];
       return `<section class="view">
-        <div class="page-head"><span class="eyebrow">Case Library</span><h1 class="page-title">案例库</h1><p>全部案例已完成客户名称、终端品牌、地名、人员与商务信息脱敏。点击卡片，可直达该案例的项目背景、交付范围与业务结果。</p></div>
+        <div class="page-head"><span class="eyebrow">Case Library</span><h1 class="page-title">案例库</h1><p>共 ${CASES.length} 个正式案例，已完成客户名称、终端品牌、地名、人员与商务信息脱敏。点击卡片，可直达该案例的项目背景、交付范围与业务结果。</p></div>
         <div class="toolbar"><input id="caseSearch" class="search" type="search" placeholder="搜索行业、能力或案例关键词" value="${esc(state.query)}" aria-label="搜索案例"><div class="filters">${industries.map(i => `<button class="chip ${state.industry===i?"active":""}" data-industry="${i}">${i}</button>`).join("")}</div></div>
         <div id="caseResults" class="grid-2">${list.length ? list.map(caseCard).join("") : '<div class="empty">没有匹配的案例，请更换关键词或行业。</div>'}</div>
       </section>`;
@@ -564,14 +673,25 @@
     }
 
     function viewGraph() {
-      const nodes = [...GRAPH.capabilities.map(n => ({...n,type:"capability"})), ...GRAPH.cases.map(n => ({...n,type:"case"}))];
-      const byId = Object.fromEntries(nodes.map(n => [n.id,n]));
-      const lines = GRAPH.links.map(([a,b]) => `<line class="graph-link" x1="${byId[a].x+78}" y1="${byId[a].y+28}" x2="${byId[b].x-105}" y2="${byId[b].y+28}"/>`).join("");
-      const capNodes = GRAPH.capabilities.map(n => `<g class="graph-node capability" transform="translate(${n.x-78},${n.y})"><rect width="156" height="56" rx="14"/><text x="78" y="34">${n.label}</text></g>`).join("");
-      const caseNodes = GRAPH.cases.map(n => `<g class="graph-node" data-route="case/${n.id}" tabindex="0" role="link" aria-label="查看${n.label}案例" transform="translate(${n.x-105},${n.y})"><rect width="210" height="56" rx="14"/><text x="105" y="25">${n.label}</text><text class="sub" x="105" y="43">点击查看案例 ↗</text></g>`).join("");
+      const capW = 178, capH = 36, capGap = 10, capX = 16, top = 18;
+      const caseW = 286, caseH = 56, caseGap = 16, caseX = 728;
+      const caps = CAPABILITY_ORDER.map((label, i) => ({ label, x: capX, y: top + i * (capH + capGap) }));
+      const cases = CASES.map((c, i) => ({ id: c.id, label: c.short || c.title, x: caseX, y: top + i * (caseH + caseGap) }));
+      const capMap = Object.fromEntries(caps.map(c => [c.label, c]));
+      const caseMap = Object.fromEntries(cases.map(c => [c.id, c]));
+      const lines = [];
+      CASES.forEach(c => c.capabilities.forEach(cap => {
+        const a = capMap[cap], b = caseMap[c.id];
+        if (!a || !b) return;
+        const x1 = capX + capW, y1 = a.y + capH / 2, x2 = caseX, y2 = b.y + caseH / 2, mid = (x1 + x2) / 2;
+        lines.push(`<path class="graph-link" data-cap="${cap}" data-item="${c.id}" d="M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}"/>`);
+      }));
+      const height = Math.max(caps.length * (capH + capGap), cases.length * (caseH + caseGap)) + top;
+      const capNodes = caps.map(n => `<g class="graph-node capability" data-gcap="${n.label}" transform="translate(${n.x},${n.y})"><rect width="${capW}" height="${capH}" rx="12"/><text x="${capW / 2}" y="23">${n.label}</text></g>`).join("");
+      const caseNodes = cases.map(n => `<g class="graph-node" data-gcase="${n.id}" data-route="case/${n.id}" tabindex="0" role="link" aria-label="查看${n.label}案例" transform="translate(${n.x},${n.y})"><rect width="${caseW}" height="${caseH}" rx="14"/><text x="${caseW / 2}" y="25">${n.label}</text><text class="sub" x="${caseW / 2}" y="43">点击查看案例 ↗</text></g>`).join("");
       return `<section class="view">
-        <div class="page-head"><span class="eyebrow">Capability Graph</span><h1 class="page-title">能力—案例关系图谱</h1><p>能力是可复用的模块，案例是业务结果的载体。点击右侧案例节点，可直接跳转到对应案例详情。</p></div>
-        <div class="graph-wrap"><svg class="graph" viewBox="0 0 1000 640" role="img" aria-label="能力与案例关系图">${lines}${capNodes}${caseNodes}</svg><div class="legend"><span><i></i>案例节点（可点击）</span><span><i></i>能力节点</span></div></div>
+        <div class="page-head"><span class="eyebrow">Capability Graph</span><h1 class="page-title">能力—案例关系图谱</h1><p>能力是可复用的模块，案例是业务结果的载体。图谱由 ${CASES.length} 个案例的能力标签自动生成；悬停任意节点高亮关联关系，点击右侧案例节点可直接跳转到案例详情。</p></div>
+        <div class="graph-wrap"><svg class="graph" viewBox="0 0 1032 ${height}" role="img" aria-label="能力与案例关系图">${lines.join("")}${capNodes}${caseNodes}</svg><div class="legend"><span><i></i>案例节点（可点击）</span><span><i></i>能力节点</span></div></div>
         <div class="section grid-2">${CASES.map(c => `<article class="card"><span class="case-index">${c.index}</span><h3>${c.title}</h3><div class="loop">${c.capabilities.map(x => `<span>${x}</span>`).join("")}</div><p style="margin-top:18px"><a class="text-link" href="#case/${c.id}">进入案例</a></p></article>`).join("")}</div>
       </section>`;
     }
@@ -608,6 +728,31 @@
     document.addEventListener("keydown", event => {
       const routeNode = event.target.closest("[data-route]");
       if (routeNode && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); location.hash = routeNode.dataset.route; }
+    });
+    document.addEventListener("mouseover", event => {
+      const node = event.target.closest ? event.target.closest("[data-gcap],[data-gcase]") : null;
+      if (!node) return;
+      const wrap = node.closest(".graph-wrap");
+      const cap = node.dataset.gcap, item = node.dataset.gcase;
+      wrap.classList.add("focus");
+      wrap.querySelectorAll(".on").forEach(el => el.classList.remove("on"));
+      node.classList.add("on");
+      wrap.querySelectorAll(".graph-link").forEach(line => {
+        if ((cap && line.dataset.cap === cap) || (item && line.dataset.item === item)) {
+          line.classList.add("on");
+          const other = wrap.querySelector(cap ? `[data-gcase="${line.dataset.item}"]` : `[data-gcap="${line.dataset.cap}"]`);
+          if (other) other.classList.add("on");
+        }
+      });
+    });
+    document.addEventListener("mouseout", event => {
+      const node = event.target.closest ? event.target.closest(".graph-node") : null;
+      if (!node) return;
+      const wrap = node.closest(".graph-wrap");
+      const nextNode = event.relatedTarget && event.relatedTarget.closest ? event.relatedTarget.closest(".graph-node") : null;
+      if (nextNode && wrap.contains(nextNode)) return;
+      wrap.classList.remove("focus");
+      wrap.querySelectorAll(".on").forEach(el => el.classList.remove("on"));
     });
     document.addEventListener("input", event => {
       if (event.target.id !== "caseSearch") return;
