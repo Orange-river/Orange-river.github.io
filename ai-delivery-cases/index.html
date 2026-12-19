@@ -13,9 +13,11 @@
     :root {
       color-scheme: light;
       --bg: #fbfcfb;
-      --bg-soft: #0d4b37;
-      --panel: #0d4b37;
-      --panel-solid: #0d4b37;
+      --bg-soft: #176e54;
+      --panel: #176e54;
+      --panel-solid: #176e54;
+      --card-green: #176e54;
+      --card-green-hover: #1f7d60;
       --line: rgba(13, 75, 55, .14);
       --text: #17261f;
       --muted: #5a7065;
@@ -48,13 +50,13 @@
     main, footer { position: relative; z-index: 1; }
     /* 深绿色文本块：局部变量切换为浅色文字，保证块内对比度 */
     .hero-panel, .metric, .card, .detail-metric, .method-step, .graph-wrap, .note, .search {
-      --bg: #0d4b37;
-      --bg-soft: #0d4b37;
-      --panel: #0d4b37;
-      --panel-solid: #0d4b37;
-      --line: rgba(207, 242, 224, .18);
-      --text: #effaf4;
-      --muted: #b3d2c3;
+      --bg: var(--card-green);
+      --bg-soft: var(--card-green);
+      --panel: var(--card-green);
+      --panel-solid: var(--card-green);
+      --line: rgba(224, 247, 235, .24);
+      --text: #f3fbf7;
+      --muted: #cfe5d9;
       --accent: #6fd58b;
       --accent-2: #63d6c1;
       --ink: #083324;
@@ -99,7 +101,7 @@
     .mini-flow i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 12px rgba(99, 214, 193, .55); }
     .metric-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin: 12px 0 76px; box-shadow: 0 16px 36px rgba(13, 75, 55, .12); }
     .metric { padding: 22px 20px; background: var(--panel); transition: .2s ease; }
-    .metric:hover { background: #115640; }
+    .metric:hover { background: var(--card-green-hover); }
     .metric strong { display: block; color: var(--text); font-size: clamp(16px, 1.6vw, 21px); line-height: 1.3; }
     .metric span { color: var(--muted); font-size: 12px; }
     .section { padding: 62px 0; }
@@ -128,7 +130,7 @@
     .chip { padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: transparent; cursor: pointer; font-size: 13px; }
     .chip.active, .chip:hover { color: var(--ink); background: var(--accent); border-color: var(--accent); }
     .case-card { display: flex; flex-direction: column; min-height: 340px; transition: .25s ease; }
-    .case-card:hover { transform: translateY(-4px); border-color: rgba(111, 213, 139, .5); background: #115640; box-shadow: 0 16px 38px rgba(13, 75, 55, .18); }
+    .case-card:hover { transform: translateY(-4px); border-color: rgba(111, 213, 139, .5); background: var(--card-green-hover); box-shadow: 0 16px 38px rgba(13, 75, 55, .18); }
     .case-top { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
     .case-index { color: var(--accent-2); font-size: 12px; font-weight: 800; letter-spacing: .12em; }
     .tag { display: inline-flex; padding: 4px 9px; border-radius: 999px; background: rgba(99, 214, 193, .12); color: var(--accent-2); font-size: 11px; }
@@ -166,18 +168,18 @@
     .graph { display: block; width: 100%; min-width: 920px; height: auto; }
     .graph-link { fill: none; stroke: rgba(205, 235, 220, .28); stroke-width: 1.4; transition: .18s; }
     .graph-node { cursor: pointer; transition: opacity .18s; }
-    .graph-node rect { fill: #0f5540; stroke: rgba(111, 213, 139, .46); transition: .2s; }
+    .graph-node rect { fill: #1b7659; stroke: rgba(111, 213, 139, .5); transition: .2s; }
     .graph-node.capability { cursor: default; }
-    .graph-node.capability rect { fill: #0a3e2f; stroke: var(--line); }
-    .graph-node:not(.capability):hover rect { fill: #17654b; stroke: var(--accent); }
+    .graph-node.capability rect { fill: #125943; stroke: var(--line); }
+    .graph-node:not(.capability):hover rect { fill: #248667; stroke: var(--accent); }
     .graph-node text { fill: var(--text); font-size: 14px; text-anchor: middle; pointer-events: none; }
     .graph-node .sub { fill: var(--muted); font-size: 10px; }
     .graph-wrap.focus .graph-link { opacity: .08; }
     .graph-wrap.focus .graph-link.on { opacity: 1; stroke: var(--accent); stroke-width: 2; }
     .graph-wrap.focus .graph-node { opacity: .35; }
     .graph-wrap.focus .graph-node.on { opacity: 1; }
-    .graph-wrap.focus .graph-node.on rect { stroke: var(--accent); fill: #17654b; }
-    .graph-wrap.focus .graph-node.capability.on rect { fill: #14523f; }
+    .graph-wrap.focus .graph-node.on rect { stroke: var(--accent); fill: #248667; }
+    .graph-wrap.focus .graph-node.capability.on rect { fill: #1b6c53; }
     .legend { display: flex; gap: 18px; padding: 14px 10px 6px; color: var(--muted); font-size: 12px; }
     .legend i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 3px; background: var(--accent-2); }
     .legend span:last-child i { background: #6b8f80; }
@@ -787,7 +789,7 @@
     window.addEventListener("hashchange", render);
     render();
 
-    /* ===== 背景粒子层：独立装饰模块，不影响业务视图 ===== */
+    /* ===== 背景粒子层：流场驱动的流动粒子网络（独立装饰模块） ===== */
     (function initBgParticles() {
       const canvas = document.getElementById("bgParticles");
       if (!canvas) return;
@@ -802,45 +804,78 @@
         w = window.innerWidth; h = window.innerHeight;
         canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const count = Math.min(88, Math.max(36, Math.round((w * h) / 26000)));
-        points = Array.from({ length: count }, (_, i) => ({
-          x: Math.random() * w, y: Math.random() * h,
-          vx: (Math.random() - .5) * .26, vy: (Math.random() - .5) * .26,
-          r: i % 7 === 0 ? 2.2 : 1.2 + Math.random() * .8,
-          tone: i % 4
-        }));
+        const count = Math.min(132, Math.max(56, Math.round((w * h) / 17000)));
+        points = Array.from({ length: count }, (_, i) => {
+          const speed = .36 + Math.random() * .42;
+          const angle = Math.random() * Math.PI * 2;
+          return {
+            x: Math.random() * w, y: Math.random() * h,
+            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            r: i % 8 === 0 ? 2.6 + Math.random() * 1.2 : 1.4 + Math.random() * 1.0,
+            tone: i % 4,
+            phase: Math.random() * Math.PI * 2,
+            halo: i % 8 === 0
+          };
+        });
       }
 
-      function draw() {
+      function draw(time) {
+        const t = (time || 0) * .001;
         ctx.clearRect(0, 0, w, h);
-        const linkDist = Math.max(105, Math.min(155, w / 11));
+        const linkDist = Math.max(132, Math.min(178, w / 9.5));
+
+        if (!reduceMotion) {
+          for (const p of points) {
+            const flow = Math.sin(p.y * .0042 + t * .38) * 1.15 + Math.cos(p.x * .0032 - t * .3 + p.phase) * .9;
+            p.vx += Math.cos(flow) * .065;
+            p.vy += Math.sin(flow) * .065;
+            const dx = p.x - mouse.x, dy = p.y - mouse.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            if (dist < 170) {
+              const strength = (170 - dist) / 170;
+              p.vx += (dx / dist) * strength * .075 - (dy / dist) * strength * .03;
+              p.vy += (dy / dist) * strength * .075 + (dx / dist) * strength * .03;
+            }
+            p.vx *= .992; p.vy *= .992;
+            const speed = Math.hypot(p.vx, p.vy);
+            if (speed > .78) { p.vx *= .78 / speed; p.vy *= .78 / speed; }
+            p.x += p.vx; p.y += p.vy;
+            if (p.x < -40) p.x = w + 40; else if (p.x > w + 40) p.x = -40;
+            if (p.y < -40) p.y = h + 40; else if (p.y > h + 40) p.y = -40;
+          }
+        }
+
         for (let i = 0; i < points.length; i++) {
           const p = points[i];
-          if (!reduceMotion) {
-            p.x += p.vx; p.y += p.vy;
-            if (p.x < -24 || p.x > w + 24) p.vx *= -1;
-            if (p.y < -24 || p.y > h + 24) p.vy *= -1;
-            const dx = p.x - mouse.x, dy = p.y - mouse.y;
-            const dist = Math.hypot(dx, dy);
-            if (dist < 130 && dist > .1) {
-              const force = (130 - dist) / 130 * .018;
-              p.vx += dx * force; p.vy += dy * force;
-            }
-            const speed = Math.hypot(p.vx, p.vy);
-            if (speed > .5) { p.vx *= .5 / speed; p.vy *= .5 / speed; }
-          }
           for (let j = i + 1; j < points.length; j++) {
             const q = points[j];
             const d = Math.hypot(p.x - q.x, p.y - q.y);
             if (d < linkDist) {
-              ctx.strokeStyle = `rgba(13, 75, 55, ${(1 - d / linkDist) * .16})`;
+              ctx.strokeStyle = `rgba(13, 75, 55, ${(1 - d / linkDist) * .25})`;
               ctx.lineWidth = 1;
               ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
             }
           }
+        }
+
+        for (const p of points) {
+          if (!reduceMotion) {
+            ctx.strokeStyle = p.tone === 0 ? "rgba(10, 122, 104, .2)" : "rgba(34, 132, 96, .15)";
+            ctx.lineWidth = Math.max(1, p.r * .55);
+            ctx.beginPath();
+            ctx.moveTo(p.x - p.vx * 11, p.y - p.vy * 11);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+          }
+          if (p.halo) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * 4.8, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(34, 148, 112, .075)";
+            ctx.fill();
+          }
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = p.tone === 0 ? "rgba(10, 122, 104, .42)" : p.tone === 1 ? "rgba(13, 75, 55, .34)" : "rgba(111, 180, 140, .5)";
+          ctx.fillStyle = p.tone === 0 ? "rgba(10, 122, 104, .58)" : p.tone === 1 ? "rgba(23, 110, 84, .5)" : p.tone === 2 ? "rgba(58, 158, 120, .58)" : "rgba(111, 180, 140, .65)";
           ctx.fill();
         }
         if (!reduceMotion) requestAnimationFrame(draw);
