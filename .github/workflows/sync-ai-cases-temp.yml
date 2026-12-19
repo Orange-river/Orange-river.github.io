@@ -1,0 +1,31 @@
+name: sync-ai-cases-temp
+on:
+  push:
+    paths:
+      - .github/workflows/sync-ai-cases-temp.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: download and verify
+        run: |
+          curl -L --fail --retry 3 --max-time 60 -o /tmp/index.html "https://aka.doubaocdn.com/s/lCb2mUiv3n"
+          echo "5ea1a8ec736829b5b6fea75fe08b884746f93edb57499a9b1cadf0b2feb7cb48  /tmp/index.html" | sha256sum -c -
+          test "$(wc -c < /tmp/index.html)" -eq 86588
+          grep -q -- '--bubble-fill' /tmp/index.html
+          grep -q 'footer-contact' /tmp/index.html
+          grep -q 'data-copy="17799844390"' /tmp/index.html
+      - name: commit
+        run: |
+          cp /tmp/index.html ai-delivery-cases/index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet; then echo "no changes"; exit 0; fi
+          git add ai-delivery-cases/index.html
+          git commit -m "feat: glass bubble cards and slim official-style footer"
+          git push
