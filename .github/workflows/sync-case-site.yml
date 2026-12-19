@@ -1,0 +1,24 @@
+name: sync-case-site
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-case-site.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch latest case site
+        run: |
+          mkdir -p ai-delivery-cases
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/b1EJHVgtI4" -o ai-delivery-cases/index.html
+          test "$(sha256sum ai-delivery-cases/index.html | cut -d' ' -f1)" = "12c9538bbc23b73c9a9ecd427f191b2b29413cbffaf4e5d621ef9e45d28b9c23"
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ai-delivery-cases/index.html
+          git diff --cached --quiet || git commit -m "Use deep green background with darker text blocks"
+          git push
