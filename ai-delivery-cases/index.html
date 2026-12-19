@@ -204,20 +204,19 @@
     .thought-group-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
     .thought-group-head h2 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
     .thought-group-head span { color: var(--muted); font-size: 13px; }
-    .thought-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
-    .thought-card { padding: 26px; transition: .22s ease; }
+    .thought-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+    .thought-card { padding: 22px 24px; transition: .22s ease; }
     .thought-card:hover { transform: translateY(-3px); border-color: rgba(111, 213, 139, .46); background: var(--card-green-hover); box-shadow: 0 14px 34px rgba(13, 75, 55, .16); }
     .thought-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .thought-level { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; background: rgba(99, 214, 193, .14); color: var(--accent-2); font-size: 11px; font-weight: 800; letter-spacing: .12em; }
     .thought-level.core { background: rgba(111, 213, 139, .18); color: var(--accent); }
     .thought-no { color: rgba(207, 229, 217, .62); font-size: 11px; font-weight: 800; letter-spacing: .12em; }
-    .thought-quote { margin: 16px 0 0; color: var(--text); font-size: 17px; font-weight: 800; line-height: 1.58; letter-spacing: -.01em; }
-    .thought-answer { margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--line); }
-    .thought-answer-label { color: var(--accent-2); font-size: 11px; font-weight: 800; letter-spacing: .12em; }
-    .thought-answer p { margin: 7px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.75; white-space: pre-line; }
-    .thought-preview .thought-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .thought-preview .thought-card { padding: 23px; }
-    .thought-preview .thought-quote { font-size: 15px; }
+    .thought-title { margin: 14px 0 8px; color: var(--text); font-size: 17px; font-weight: 800; line-height: 1.45; letter-spacing: -.01em; }
+    .thought-body { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.7; }
+    .thought-preview-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .thought-preview-link { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 14px; color: var(--text); font-size: 14px; font-weight: 700; transition: .2s ease; }
+    .thought-preview-link:hover { transform: translateY(-2px); border-color: rgba(111, 213, 139, .46); background: var(--card-green-hover); }
+    .thought-preview-link span { color: var(--accent-2); font-size: 11px; font-weight: 800; letter-spacing: .12em; }
     footer { margin-top: 60px; }
     .footer-inner { display: grid; grid-template-columns: 1.1fr .9fr; gap: 30px; padding: 32px 34px 34px; border: 1px solid var(--line); border-radius: 26px; background: var(--panel); box-shadow: 0 16px 38px rgba(13, 75, 55, .16); font-size: 12px; }
     .footer-brand-block p { margin: 12px 0 0; color: var(--muted); }
@@ -236,7 +235,8 @@
     .copy-toast { position: fixed; left: 50%; bottom: 28px; z-index: 120; transform: translate(-50%, 16px); padding: 10px 16px; border: 1px solid rgba(111, 213, 139, .42); border-radius: 999px; background: #0d4b37; color: #f3fbf7; font-size: 13px; box-shadow: 0 12px 30px rgba(13, 75, 55, .26); opacity: 0; pointer-events: none; transition: .22s ease; }
     .copy-toast.show { opacity: 1; transform: translate(-50%, 0); }
     @media (max-width: 900px) {
-      .thought-preview .thought-grid, .thought-grid { grid-template-columns: 1fr; }
+      .thought-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .thought-preview-strip { grid-template-columns: 1fr; }
       .footer-inner { grid-template-columns: 1fr; }
       .footer-contact { padding-left: 0; padding-top: 24px; border-left: 0; border-top: 1px solid var(--line); }
     }
@@ -264,8 +264,9 @@
       .method-flow { grid-template-columns: 1fr; }
       .method-step { min-height: auto; }
       .footer-inner { padding: 26px 22px; }
-      .thought-card { padding: 22px; }
-      .thought-quote { font-size: 16px; }
+      .thought-grid { grid-template-columns: 1fr; }
+      .thought-card { padding: 20px; }
+      .thought-title { font-size: 16px; }
       h1 { font-size: 42px; }
     }
   </style>
@@ -304,10 +305,10 @@
         <h2>聊聊你的 AI 落地项目</h2>
         <p>有具体业务场景，欢迎直接联系。</p>
         <div class="contact-list" aria-label="联系方式">
-          <a class="contact-item" href="tel:17799844390" aria-label="拨打电话 17799844390">
-            <span>电话</span><strong>17799844390</strong><small>点击拨号</small>
-          </a>
-          <button class="contact-item" type="button" data-copy="qfei_FDE" aria-label="复制微信号 qfei_FDE">
+          <button class="contact-item" type="button" data-copy="17799844390" data-copy-label="电话号码" aria-label="复制电话号码 17799844390">
+            <span>电话</span><strong>17799844390</strong><small>点击复制</small>
+          </button>
+          <button class="contact-item" type="button" data-copy="qfei_FDE" data-copy-label="微信号" aria-label="复制微信号 qfei_FDE">
             <span>微信</span><strong>qfei_FDE</strong><small>点击复制</small>
           </button>
         </div>
@@ -623,123 +624,123 @@
     const THOUGHTS = [
       {
         "level": "核心",
-        "title": "AI时代，要想清楚三件事：往哪里走、未来3—5年的AI规划怎么定、AI怎么放进战略规划里。（表面好像和企业领导关系更大，但实际每个人都已入局，即使真的忙到考虑不了这么多，但这也和未来职业规划息息相关）",
-        "body": "AI的价值不止提效，还可能重构整个企业；这个想法送给大家（近期我才想到的）：谁先看懂AI能带来什么、又熟悉自己的业务，可能就能快速知道AI如何嵌入企业的战略里。"
+        "title": "先想清楚三件事",
+        "body": "方向往哪走、未来 3—5 年怎么规划、AI 怎么接进战略。看懂 AI 又懂业务的人，更容易找到自己的位置。"
       },
       {
         "level": "核心",
-        "title": "战术层面：国外大模型确实强，人人开通、个人都变快；但团队协作跟不上，还多花一笔钱，团队没提效，企业也没提效，造成资源浪费；\n战略层面：飞书AI长在团队协作里，团队提效，企业才提效。",
-        "body": "1. 国外大模型让人人都变快了，但一个人加一堆智能体（OPC）的公司至今没跑出巨头：壁垒薄，大客户、履约、合规还得靠组织，算力成本也是刚性负担。真正放大价值靠协同——人负责判断和担责，智能体负责执行和产出，把跑通的流程沉淀成可复用的SOP和知识库，才接得住更大的订单。\n2. 早用飞书AI，早一天提效，早一天降本；AI既已出现，那往后会一直在。"
+        "title": "个人变快，不等于团队提效",
+        "body": "大模型让人人变快，但协作跟不上，团队和企业未必提效。真正放大价值靠协同，把跑通的流程沉淀成 SOP 和知识库。"
       },
       {
         "level": "核心",
-        "title": "AI能接住重复、低价值、耗时间的活，真正值钱的部分它产不出来；业务人员忙，说不清哪些活能交给AI，得靠AI专家主动判断；剩下那小部分——直觉、权衡、创新，AI拿不走，人才不可替代。而且经验和判断越往后越值钱，踩过的坑、对风险的敏感、关键时刻的取舍，AI补不上；把人从重复工作里解放出来、腾出手去做更高价值的事，才是AI真正的用处。",
-        "body": "把业务人员的工作拆开，按重复、耗时、低价值筛出大部分流程，沉淀成可复用的Skill给团队共用；他只留小部分，专注直觉、权衡、创新这类高价值的事。"
+        "title": "AI 接重复活，人做高价值的事",
+        "body": "重复、耗时、低价值的事交给 AI；直觉、权衡、创新留给人。"
       },
       {
         "level": "基础",
-        "title": "AI幻觉",
-        "body": "中间过程让AI干，人只做结果校验or最终决策"
+        "title": "AI 会编，结果要人校验",
+        "body": "中间过程可以让 AI 干，最终结果必须由人确认。"
       },
       {
         "level": "基础",
-        "title": "AI现在不是能不能做的问题，而是想不想得到对应功能入口",
-        "body": "关键是“用对工具”——AI加传统工具组合着用；\n豆包工作进网页获取数据，仿人控制本地电脑"
+        "title": "关键是想得到用在哪",
+        "body": "AI 现在不是能不能做，而是想不想得到入口；把 AI 和现有工具组合起来用。"
       },
       {
         "level": "基础",
-        "title": "能用规则写死的，就别全丢给AI",
-        "body": "流程固定、规则清楚的环节，直接用代码（if-else）写死；分类、判断这类，用小的专用模型加规则兜底，别什么都让大模型自由发挥。把能确定的先确定下来，大模型只管真正需要理解和生成的部分，稳定性从82%提到97%。"
+        "title": "能写死的规则别丢给 AI",
+        "body": "流程固定、规则清楚的环节用代码写死；分类判断用小模型加规则兜底。"
       },
       {
         "level": "基础",
-        "title": "你比AI先到达未来，还是AI比你先到达未来？AI造不出这个世界还不存在的东西，它终究只是工具",
-        "body": "从0到1的判断留给人：新方向、新玩法、要不要做、值不值得做，由人出题和拍板；已经想清楚的流程、分析、写稿、找数这些活，交给AI快速落地。平时主动多问一句“这件事能不能让AI干”，人负责想到和拍板，AI负责把想到的事做快做好，而不是等AI替你创新。"
+        "title": "你比 AI 先到未来吗",
+        "body": "AI 造不出还不存在的东西。从 0 到 1 的方向、玩法和取舍，还是人出题、人拍板。"
       },
       {
         "level": "进阶",
-        "title": "多Agent分工合作，先把“交接格式”定死再动手(多智能体小队)",
-        "body": "AI和AI之间别传一大段自由发挥的话，统一按固定格式（JSON）交接；每个AI只拿自己该拿的字段，多的不给。字段叫什么、什么类型、能不能空、默认是什么，一开始就定清楚，谁不按格式就报错。否则一个AI改了输出格式，后面一串全跟着崩。"
+        "title": "多 Agent 先定交接格式",
+        "body": "先把输入输出和交接格式定死，再让多个智能体干活。"
       },
       {
         "level": "进阶",
-        "title": "每一步都要能查能回放，日志从第一天就记",
-        "body": "从第一个AI开始，就把它每一步的输入、输出、耗时、报错完整记下来，保证能追溯、能回放。出问题时能马上定位是哪个AI、哪一步出错，而不是对着最终结果干瞪眼。别等系统复杂了才补日志。"
+        "title": "每一步都要能查、能回放",
+        "body": "日志从第一天就记，过程可追溯，出问题才查得清。"
       },
       {
         "level": "进阶",
-        "title": "一次反馈要能改到下一次，人定方向、AI干活、验证完再复用",
-        "body": "收到反馈，先由人定位问题、定好改什么、改到哪；开发AI负责出方案、审查、实现和验证；再用真实案例跑一遍、人工审一遍，通过后把分析方法、知识和校验规则更新进去，下一次任务直接用改进后的能力。"
+        "title": "反馈要能改到下一次",
+        "body": "人定方向、AI 执行、验证后复用；一次反馈要真正改到下一轮。"
       },
       {
         "level": "进阶",
-        "title": "同样是业绩增长，不同生意原因不一样，得先看懂这门生意再决定怎么查",
-        "body": "AI先读懂你的核心指标、目标和行业情况，再自动换合适的查法——重点看规模有没有变大、效率质量有没有提高，还是某类客户或某个区域特别突出；最后落到具体环节上定位问题，告诉你增长从哪来、卡点在哪。以前要老分析师凭经验判断从哪查、换个行业就抓瞎；现在AI按业务自动选路径，结论直接能用。"
+        "title": "先看懂生意，再决定怎么查数",
+        "body": "同样是增长，不同生意原因不同；先理解业务，再选数据分析路径。"
       },
       {
         "level": "进阶",
-        "title": "约95%的企业GenAI项目没跑出可衡量的价值，真正做成的约5%，共性是把AI深度嵌进了日常工作流，而且上线后持续反馈、持续进化。",
-        "body": "立项就定好可量化的业务指标和基线；上线后排专人盯使用情况和badcase，用豆包工作搭多维表格记录每条反馈和优化动作，按周复盘迭代，把“上线即静止”改成“上线即进化”。"
+        "title": "95% 的 GenAI 项目没跑出价值",
+        "body": "做成的那 5%，都把 AI 嵌进日常工作流，并持续反馈、迭代。"
       },
       {
         "level": "进阶",
-        "title": "AI项目很少败在模型不够强，大多败在最后一公里的五处断点：需求被误读、数据不可用、系统接不进、现场没人管、价值没人算。",
-        "body": "进场先做就绪度五维评估（战略意愿、组织人才、数据基础、系统环境、安全合规），把五个断点逐项排查；每个断点在多维表格登记责任人与过关证据，不补齐不进入下一阶段。"
+        "title": "AI 项目常败在最后一公里",
+        "body": "需求误读、数据不可用、系统接不进、现场没人管、价值没人算，这五处最容易断。"
       },
       {
         "level": "进阶",
-        "title": "客户嘴上说的未必是真正要的，要把表面诉求一层层追问到背后的业务目标。",
-        "body": "每个需求做三层追问（表面诉求→业务目标→衡量指标），用场景翻译卡把业务原话翻译成AI任务和可测指标，再让业务人员回读确认“说的就是这回事”，确认后才立项。"
+        "title": "客户说的，未必是真正要的",
+        "body": "把表面诉求往下追问，找到背后的业务目标再动手。"
       },
       {
         "level": "进阶",
-        "title": "模型是手段不是目标，立项书里只能写业务指标，不能把“上某个大模型”本身当成目标。",
-        "body": "立项只写业务问题和目标值（如复核工时降多少、差错率降到多少），技术路线放在方案里服务于目标；用多维表格锁定指标名称、基线值、目标值、口径和数据来源。"
+        "title": "模型是手段，不是目标",
+        "body": "立项书只写业务指标，别把“上某个大模型”当成目标。"
       },
       {
         "level": "进阶",
-        "title": "第一个AI场景不要超过2个，做出一个看得见的胜利，胜过铺开十处工地。",
-        "body": "用五维加权打分（价值密度30%、数据就绪20%、技术可行20%、推广潜力15%、见效周期15%）给候选场景排序，多维表格自动算分，只圈定不超过2个首攻场景集中投入。"
+        "title": "第一个场景别超过 2 个",
+        "body": "先做出一个看得见的胜利，再复制，胜过一上来铺十处工地。"
       },
       {
         "level": "进阶",
-        "title": "Demo很炫、上线翻车，根因往往是拿精心挑选的样例做测试，没覆盖真实生产里的脏数据和边界情况。",
-        "body": "测试数据直接取自真实生产分布并保留异常和边界样本，建立badcase清单逐条回归；POC、MVP、上线三段用同一套验收指标，过不了就不进下一段。"
+        "title": "先拿真实脏数据测，再谈上线",
+        "body": "Demo 很炫、上线翻车，多半是拿精选样例测试，没覆盖真实生产的脏数据和边界情况。"
       },
       {
         "level": "进阶",
-        "title": "验证标准中途跟着结果放松，是POC阶段最大的自欺；标准一开始就冻结，要改只能走签字变更。",
-        "body": "立项时把通过标准精确到指标阈值并双方签字冻结；任何调整走变更流程登记原因、影响和新口径，在多维表格留版本记录，口头松口一律无效。"
+        "title": "验收标准一开始就冻结",
+        "body": "标准不能中途跟着结果放松；要改，只能走签字变更。"
       },
       {
         "level": "进阶",
-        "title": "周报头条永远放业务价值指标，系统可用性、响应速度是及格线，不是功劳簿。",
-        "body": "周报固定四节（本周进展、问题风险、下周计划、需协调事项），头条放立项价值口径指标动态；用多维表格自动汇总指标，数字全部可溯源到留痕，不报没依据的喜。"
+        "title": "周报头条写业务价值",
+        "body": "系统可用性、响应速度只是及格线，不是功劳簿。"
       },
       {
         "level": "进阶",
-        "title": "异常就地解决却不留记录，等于没发生也没沉淀；每个问题都要进登记册，能分级、能闭环、可复盘。",
-        "body": "用风险与问题登记册把风险、问题、变更三类事项统一登记，按P1/P2/P3分级（P1立即处置15分钟内上报、P2当日闭环、P3周会清零），记录现象、责任人、时限和闭环结果，周会固定过一遍。"
+        "title": "异常要登记，才算闭环",
+        "body": "每个问题都进登记册，能分级、能闭环、能复盘。"
       },
       {
         "level": "进阶",
-        "title": "能力转移不是上几节培训课，认证要看实操不看签到；只教怎么操作、不教为什么和什么时候不能这么做，能力带不走。",
-        "body": "用四级带教（会用、会管、会排障、会改进）培养客户种子骨干，每级用真实任务考核认证；把操作手册、判断标准、禁忌场景沉淀进知识库和多维表格，认证通过才交接运营。"
+        "title": "能力转移看实操，不看签到",
+        "body": "认证要考实操；只教怎么用、不教为什么和什么时候不能用，能力带不走。"
       },
       {
         "level": "进阶",
-        "title": "不复盘的项目只是经历，复盘过的才是经验；“哪些做法必须戒除”这一栏不许空白。",
-        "body": "项目结束开复盘会回答复盘三问，结论分成可复用的标准件和必须戒除的负面清单，全部入资产库（场景库、模板库、负面清单库、案例库），负面清单强制至少列一条。"
+        "title": "不复盘，只是经历",
+        "body": "复盘过的才是经验；“哪些做法必须戒除”这一栏不能空。"
       },
       {
         "level": "进阶",
-        "title": "“能复制”不等于“该复制”；没标准化就往外推广，复制的不是成功而是失败，三个条件不达标硬推会双倍返工还砸口碑。",
-        "body": "复制前过三条件评估（场景相似度、资产完备度、组织承接力）逐项取证；资产拆成直接复用的标准件和现场定制的适配件，同一套打法成功跑通3次以上再考虑产品化。"
+        "title": "能复制，不等于该复制",
+        "body": "没标准化就推广，复制的是失败；条件不达标硬推，容易双倍返工还砸口碑。"
       },
       {
         "level": "进阶",
-        "title": "客户能接受失败，不能接受隐瞒；报喜不报忧、把POC做成面子工程，是驻场交付最大的忌讳。",
-        "body": "进度、问题、风险如实上报不粉饰，坏消息走升级路径第一时间同步；遵循留痕三原则——沟通有纪要、决策有确认、变更有签字，全部进多维表格接受双方审计。"
+        "title": "坏消息不能瞒",
+        "body": "客户能接受失败，不能接受隐瞒；把 POC 做成面子工程，是驻场大忌。"
       }
     ];
 
@@ -787,9 +788,9 @@
     function thoughtCard(item) {
       const index = String(THOUGHTS.indexOf(item) + 1).padStart(2, "0");
       return `<article class="card thought-card">
-        <div class="thought-meta"><span class="thought-level ${item.level === "核心" ? "core" : ""}">${item.level}</span><span class="thought-no">THOUGHT ${index}</span></div>
-        <blockquote class="thought-quote">${esc(item.title)}</blockquote>
-        <div class="thought-answer"><span class="thought-answer-label">落地做法</span><p>${esc(item.body)}</p></div>
+        <div class="thought-meta"><span class="thought-level ${item.level === "核心" ? "core" : ""}">${item.level}</span><span class="thought-no">${index} / ${THOUGHTS.length}</span></div>
+        <h3 class="thought-title">${esc(item.title)}</h3>
+        <p class="thought-body">${esc(item.body)}</p>
       </article>`;
     }
 
@@ -825,8 +826,8 @@
           <div class="method-flow">${METHOD_STEPS.map(s => `<div class="method-step"><h3>${s[0]}</h3><p>${s[1]}</p></div>`).join("")}</div>
         </div>
         <div class="section thought-preview">
-          <div class="section-head"><div><span class="eyebrow">AI Era Notes</span><h2>AI 时代思考：<br>工具会变，判断先立住</h2></div><div><p>从一线交付里抽出的 ${THOUGHTS.length} 条判断，谈 AI 能接住什么，也谈人必须守住什么。</p><a class="btn" style="margin-top:16px" href="#thoughts">查看全部思考 ${arrow}</a></div></div>
-          <div class="thought-grid">${THOUGHTS.filter(t => t.level === "核心").map(thoughtCard).join("")}</div>
+          <div class="section-head"><div><span class="eyebrow">AI Era Notes</span><h2>AI 时代思考</h2></div><div><p>${THOUGHTS.length} 条一线判断，压缩成短句。先看案例，有兴趣再翻。</p><a class="btn" style="margin-top:16px" href="#thoughts">查看全部思考 ${arrow}</a></div></div>
+          <div class="thought-preview-strip">${THOUGHTS.filter(t => t.level === "核心").map((t, i) => `<a class="card thought-preview-link" href="#thoughts"><span>0${i + 1}</span>${esc(t.title)} ${arrow}</a>`).join("")}</div>
         </div>
       </section>`;
     }
@@ -859,10 +860,10 @@
       const list = filteredThoughts();
       const levels = ["全部", "核心", "基础", "进阶"];
       return `<section class="view">
-        <div class="page-head thought-lead"><span class="eyebrow">AI Era Notes · Field Thinking</span><h1 class="page-title">AI 时代，<br>先想清楚，再动手</h1><p>从一线交付与日常使用中沉淀的 ${THOUGHTS.length} 条判断：既谈怎么把 AI 用起来，也谈哪些事仍要留给人做、哪些坑必须提前避开。</p></div>
+        <div class="page-head thought-lead"><span class="eyebrow">AI Era Notes</span><h1 class="page-title">AI 时代思考</h1><p>${THOUGHTS.length} 条一线判断，压缩成短句；按核心、基础、进阶整理，每条只留一句结论。</p></div>
         <div class="toolbar thought-toolbar"><input id="thoughtSearch" class="search" type="search" placeholder="搜索关键词，如：Agent、数据、验收" value="${esc(state.thoughtQuery)}" aria-label="搜索 AI 时代思考"><div class="filters">${levels.map(l => `<button class="chip ${state.thoughtLevel === l ? "active" : ""}" data-thought-level="${l}">${l}</button>`).join("")}</div></div>
         <div id="thoughtResults">${renderThoughtGroups(list)}</div>
-        <div class="note">以上为一线项目与日常使用中的个人思考，不是市场统计或行业排名；不同企业应结合自身业务、数据与组织条件判断。</div>
+        <div class="note">以上为一线实践中的个人判断，不是市场统计或行业排名。</div>
       </section>`;
     }
 
@@ -991,16 +992,16 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
     }
-    async function copyText(text) {
+    async function copyText(text, label = "内容") {
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
         else { const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
-        showToast(`已复制微信号：${text}`);
-      } catch (err) { showToast(`微信号：${text}`); }
+        showToast(`已复制${label}：${text}`);
+      } catch (err) { showToast(`${label}：${text}`); }
     }
     document.addEventListener("click", event => {
       const copyBtn = event.target.closest("[data-copy]");
-      if (copyBtn) { copyText(copyBtn.dataset.copy); return; }
+      if (copyBtn) { copyText(copyBtn.dataset.copy, copyBtn.dataset.copyLabel); return; }
       const thoughtLevel = event.target.closest("[data-thought-level]");
       if (thoughtLevel) { const y = window.scrollY; state.thoughtLevel = thoughtLevel.dataset.thoughtLevel; render(); window.scrollTo({ top: y, behavior: "instant" }); return; }
       const industry = event.target.closest("[data-industry]");
