@@ -47,7 +47,19 @@
     ::selection { background: var(--accent); color: var(--ink); }
     .shell { width: min(calc(100% - 40px), var(--max)); margin: 0 auto; }
     #bgParticles { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
-    main, footer { position: relative; z-index: 1; }
+    /* 三层结构：底层全屏粒子(0) → 中间白色阅读底板(1) → 内容与卡片层(2)，粒子在底板后方自由穿行 */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0; bottom: 0; left: 50%;
+      width: min(calc(100% - 40px), calc(var(--max) + 48px));
+      transform: translateX(-50%);
+      background: var(--bg);
+      box-shadow: 0 0 54px rgba(13, 75, 55, .07);
+      z-index: 1;
+      pointer-events: none;
+    }
+    main, footer { position: relative; z-index: 2; }
     /* 深绿色文本块：局部变量切换为浅色文字，保证块内对比度 */
     .hero-panel, .metric, .card, .detail-metric, .method-step, .graph-wrap, .note, .search {
       --bg: var(--card-green);
@@ -65,7 +77,7 @@
     .nav {
       position: sticky; top: 0; z-index: 50;
       border-bottom: 1px solid var(--line);
-      background: rgba(251, 252, 251, .88);
+      background: rgba(251, 252, 251, .97);
       backdrop-filter: blur(18px);
       box-shadow: 0 8px 30px rgba(13, 75, 55, .05);
     }
@@ -184,8 +196,8 @@
     .legend i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 3px; background: var(--accent-2); }
     .legend span:last-child i { background: #6b8f80; }
     .note { margin: 22px 0; padding: 18px 20px; border-left: 2px solid var(--accent); background: var(--panel); color: var(--muted); font-size: 13px; }
-    footer { margin-top: 60px; border-top: 1px solid var(--line); }
-    .footer-inner { display: flex; justify-content: space-between; gap: 24px; padding: 32px 0 42px; color: var(--muted); font-size: 12px; }
+    footer { margin-top: 60px; }
+    .footer-inner { display: flex; justify-content: space-between; gap: 24px; padding: 32px 0 42px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); }
     .footer-inner strong { color: var(--text); }
     @media (max-width: 900px) {
       .hero { grid-template-columns: 1fr; padding-top: 58px; gap: 34px; }
@@ -198,6 +210,7 @@
     }
     @media (max-width: 640px) {
       .shell { width: min(calc(100% - 26px), var(--max)); }
+      body::before { width: min(calc(100% - 26px), calc(var(--max) + 48px)); }
       .nav-inner { align-items: flex-start; flex-direction: column; padding: 13px 0; gap: 10px; }
       .nav-links { width: 100%; overflow-x: auto; gap: 2px; scrollbar-width: none; }
       .nav-links::-webkit-scrollbar { display: none; }
@@ -851,8 +864,8 @@
             const q = points[j];
             const d = Math.hypot(p.x - q.x, p.y - q.y);
             if (d < linkDist) {
-              ctx.strokeStyle = `rgba(13, 75, 55, ${(1 - d / linkDist) * .14})`;
-              ctx.lineWidth = .9;
+              ctx.strokeStyle = `rgba(13, 75, 55, ${(1 - d / linkDist) * .22})`;
+              ctx.lineWidth = .95;
               ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
             }
           }
@@ -860,7 +873,7 @@
 
         for (const p of points) {
           if (!reduceMotion) {
-            ctx.strokeStyle = p.tone === 0 ? "rgba(10, 122, 104, .10)" : "rgba(34, 132, 96, .08)";
+            ctx.strokeStyle = p.tone === 0 ? "rgba(10, 122, 104, .16)" : "rgba(34, 132, 96, .12)";
             ctx.lineWidth = Math.max(.9, p.r * .45);
             ctx.beginPath();
             ctx.moveTo(p.x - p.vx * 12, p.y - p.vy * 12);
@@ -870,12 +883,12 @@
           if (p.halo) {
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.r * 4.4, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(34, 148, 112, .045)";
+            ctx.fillStyle = "rgba(34, 148, 112, .06)";
             ctx.fill();
           }
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = p.tone === 0 ? "rgba(10, 122, 104, .38)" : p.tone === 1 ? "rgba(23, 110, 84, .32)" : p.tone === 2 ? "rgba(58, 158, 120, .38)" : "rgba(111, 180, 140, .42)";
+          ctx.fillStyle = p.tone === 0 ? "rgba(10, 122, 104, .52)" : p.tone === 1 ? "rgba(23, 110, 84, .44)" : p.tone === 2 ? "rgba(58, 158, 120, .52)" : "rgba(111, 180, 140, .58)";
           ctx.fill();
         }
         if (!reduceMotion) requestAnimationFrame(draw);
