@@ -48,6 +48,11 @@
     this.bonusDamage = 0       // 犒赏「磨刀」累计的伤害加成（不放大敌人）
     this.best = { level: 0, count: 0 }
     this.saved = null
+    // 20261220a：首关新手引导、限时关倒数 tick、震动节流
+    this.guided = false        // 是否已看过首关引导（持久化）
+    this.guideStep = -1        // 当前引导步骤，-1 表示不显示
+    this._tickSec = -1         // 限时关倒数已发声的秒数
+    this._lastVibAt = 0        // 上次收兵震动时间戳
     this.storage = this.platform.storage || null
     this.audio = this.platform.audio || null
     this.loadSave()
@@ -111,6 +116,7 @@
     try { data = this.storage.get(C.saveKey) } catch (e) { data = null }
     if (!data || typeof data !== 'object') return
     this.muted = !!data.muted
+    this.guided = !!data.guided
     if (data.best) {
       this.best.level = data.best.level || 0
       this.best.count = data.best.count || 0
@@ -121,7 +127,7 @@
   Main.prototype.writeSave = function () {
     if (!this.storage) return
     try {
-      this.storage.set(C.saveKey, { v: 1, muted: this.muted, best: this.best, run: this.saved })
+      this.storage.set(C.saveKey, { v: 1, muted: this.muted, guided: this.guided, best: this.best, run: this.saved })
     } catch (e) { /* 存储不可用时静默降级，游戏照常进行 */ }
   }
 
@@ -287,6 +293,9 @@
     this.loseReason = 'army'
     this.paused = false
     this.state = S.PLAYING
+    // 20261220a：首关且尚未看过引导时，分步提示操作；引导完成或过关后持久化，不再出现
+    this.guideStep = (idx === 0 && !this.guided) ? 0 : -1
+    this._tickSec = -1
     this.saveRun()
   }
 
@@ -355,6 +364,15 @@
     }
   }
 
+  // 20261220a：震动反馈（微信短震 / 浏览器 Vibration API）。收兵传 throttle 节流，避免连吃兵牌时连续震
+  Main.prototype.vibe = function (ms, throttle) {
+    if (!this.platform || typeof this.platform.vibrate !== 'function') return
+    var now = Date.now()
+    if (throttle && now - (this._lastVibAt || 0) < C.vibrateThrottleMs) return
+    this._lastVibAt = now
+    try { this.platform.vibrate(ms) } catch (e) { /* 震动失败不影响游戏 */ }
+  }
+
   // 关卡事件 → 音效名
   var SFX = {
     pickup: 'pickup', gate: 'gate', troop: 'troop', event: 'event',
@@ -362,10 +380,27 @@
     bossPhase: 'bossPhase', lose: 'lose', gateMiss: 'miss', levelComplete: 'win'
   }
 
+  // 关卡事件 → 震动强度（毫秒）；收兵单独走节流
+  var VIB = {
+    pickup: 10, gate: 18, troop: 18, event: 18, waveClear: 20,
+    generalDown: 30, enemySkill: 25, bossPhase: 35, lose: 50, levelComplete: 30
+  }
+
   Main.prototype.handleEvents = function (events) {
     for (var i = 0; i < events.length; i++) {
       var e = events[i]
       if (SFX[e.type]) this.sfx(SFX[e.type])
+      if (VIB[e.type]) this.vibe(VIB[e.type], e.type === 'pickup')
+      // 20261220a：首关引导按事件推进，看到过门/战斗后自动收尾并持久化
+      if (this.guideStep >= 0) {
+        if (this.guideStep === 0 && e.type === 'pickup') this.guideStep = 1
+        else if (this.guideStep === 1 && (e.type === 'gate' || e.type === 'troop' || e.type === 'gateMiss')) this.guideStep = 2
+        if (e.type === 'levelComplete' || e.type === 'lose') {
+          this.guideStep = -1
+          this.guided = true
+          this.writeSave()
+        }
+      }
       if (e.coins > 0) {
         var gained = Math.max(1, Math.round(e.coins * (this.player.coinMultiplier || 1)))
         this.coins += gained
@@ -422,6 +457,11 @@
     var events = this.level.update(dt, this.player)
     this.emitCombatFx()
     this.handleEvents(events)
+    // 20261220a：限时关最后 5 秒每秒一声 tick 倒数，配合目标条变红给压力反馈
+    if (this.state === S.PLAYING && this.level.mode === 'timed' && this.level.timeLeft <= C.tickSoundSeconds) {
+      var sec = Math.ceil(this.level.timeLeft)
+      if (sec > 0 && sec !== this._tickSec) { this._tickSec = sec; this.sfx('tick') }
+    }
     this.fx.update(dt)
   }
 
@@ -451,16 +491,20 @@
 
     r.world(this.level, this.player, this.fx, this.coins, this.state === S.PLAYING)
     if (this.state === S.PLAYING) {
+      if (!this.paused && this.guideStep >= 0) r.guide(this.guideStep)
       r.pauseButton()
       if (this.paused) r.pausePanel(this.muted)
       return
     }
     if (this.state === S.WIN) {
       r.panel()
-      r.title('Boss击破！', this.h * 0.24, 0.105, C.color.gold)
-      r.line('剩余兵力：' + Math.round(this.player.count) + ' · 金币：' + this.coins, this.h * 0.35, 0.045)
-      r.line('先选一项永久成长，再进入战后营地', this.h * 0.44, 0.038, '#e9eee9')
-      r.line('当前：攻击Lv.' + this.attackLevel + ' · 体质Lv.' + this.vitalityLevel, this.h * 0.50, 0.035, '#cfd6cf')
+      r.title('Boss击破！', this.h * 0.22, 0.105, C.color.gold)
+      r.line('剩余兵力：' + Math.round(this.player.count) + ' · 金币：' + this.coins, this.h * 0.325, 0.045)
+      // 20261220a：战绩统计——用时与击破阵数，让通关成果可比较
+      r.line('用时 ' + Math.round(this.level.elapsed) + ' 秒 · 击破 ' + this.level.defeatedEnemyCount() + ' 阵',
+        this.h * 0.39, 0.038, '#e9eee9')
+      r.line('先选一项永久成长，再进入战后营地', this.h * 0.455, 0.038, '#e9eee9')
+      r.line('当前：攻击Lv.' + this.attackLevel + ' · 体质Lv.' + this.vitalityLevel, this.h * 0.51, 0.035, '#cfd6cf')
       r.upgradeButton(r.upgradeRect('attack'), '攻击强化', '子弹伤害 +25%', '#d89a22', '#a66c12')
       r.upgradeButton(r.upgradeRect('vitality'), '体质强化', '每兵生命 +1', '#258fda', '#1769a8')
     } else if (this.state === S.CAMP) {
@@ -497,9 +541,15 @@
       var title = this.loseReason === 'timeout' ? '时间耗尽' : (this.loseReason === 'escort' ? '粮车被毁' : '兵力打光了')
       var tip = this.loseReason === 'timeout' ? '多吃倍率门、选对克制兵种，加快击破' :
         (this.loseReason === 'escort' ? '尽快清掉近身敌军，别让粮车持续受损' : '左右多吃兵牌壮大兵力，再去群殴')
-      r.title(title, this.h * 0.3, 0.1, '#ff8a8d')
-      r.line(tip, this.h * 0.42, 0.04)
-      r.line('重试保留此前成长，本关未结算奖励不保留', this.h * 0.49, 0.034, '#cfd6cf')
+      r.title(title, this.h * 0.26, 0.1, '#ff8a8d')
+      // 20261220a：失败战绩——进度与击破阵数，附最高纪录，让玩家知道“差多少”
+      r.line('本关进度 ' + Math.round(this.level.progress() * 100) + '% · 击破 ' + this.level.defeatedEnemyCount() + ' 阵',
+        this.h * 0.37, 0.04, '#ffd0d0')
+      r.line(tip, this.h * 0.45, 0.04)
+      r.line('重试保留此前成长，本关未结算奖励不保留', this.h * 0.52, 0.034, '#cfd6cf')
+      if (this.best.level > 0) {
+        r.line('最高纪录：第 ' + this.best.level + ' 关 · 最高兵力 ' + this.best.count, this.h * 0.575, 0.034, C.color.gold)
+      }
       r.button(r.buttonRect(0.66), '重新挑战')
     }
   }

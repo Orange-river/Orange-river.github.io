@@ -12,6 +12,7 @@
     this.data = null
     this.levelIndex = 0
     this.traveled = 0
+    this.elapsed = 0        // 20261220a：本关已用时间（秒），用于结算页战绩
     this.completed = false
     this.failed = false
     this.speed = C.baseSpeed
@@ -34,6 +35,7 @@
     this.data = L.generateLevel(levelIndex, upgrades)
     this.mode = this.data.mode || 'standard'
     this.traveled = 0
+    this.elapsed = 0
     this.completed = false
     this.failed = false
     this.timeLeft = this.data.timeLimit || C.modeTimeLimit
@@ -166,6 +168,14 @@
     return this.data.items.filter(function (it) { return (it.type === 'wave' || it.type === 'general') && it._dead }).length
   }
 
+  // 20261220a：本关进度 0~1（守城关按击破波次计），用于失败结算页展示“差多少”
+  Level.prototype.progress = function () {
+    if (!this.data) return 0
+    if (this.mode === 'defend') return Math.max(0, Math.min(1, this.defeatedEnemyCount() / 4))
+    if (!this.data.length) return 0
+    return Math.max(0, Math.min(1, this.traveled / this.data.length))
+  }
+
   Level.prototype.pushLose = function (events, reason) {
     if (this.completed || this.failed) return
     this.failed = true
@@ -175,6 +185,7 @@
   Level.prototype.update = function (dt, player) {
     var events = []
     if (!this.data || this.completed || this.failed) return events
+    this.elapsed += dt
 
     // 守城先手动布防，抵达阵线后不再前进，上一场清空后下一场原地接续
     if (this.mode === 'defend') {
