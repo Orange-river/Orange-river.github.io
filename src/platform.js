@@ -202,7 +202,8 @@
       click: function () { tone(520, 0.05, 'triangle', 0.35) },
       buy: function () { tone(784, 0.08, 'triangle', 0.45); tone(1047, 0.14, 'triangle', 0.45, null, 0.07) },
       deny: function () { tone(200, 0.14, 'square', 0.22, 150) },
-      pause: function () { tone(440, 0.07, 'sine', 0.3, 330) }
+      pause: function () { tone(440, 0.07, 'sine', 0.3, 330) },
+      tick: function () { tone(880, 0.05, 'sine', 0.25) }
     }
     function playSound (name) {
       var fn = SOUNDS[name]
@@ -219,6 +220,17 @@
       if (a && a.state === 'suspended' && a.resume) { try { a.resume() } catch (e) { /* 忽略 */ } }
     }
 
+    // —— 震动反馈：微信短震 / 浏览器 Vibration API，全部吞异常，不支持的环境静默降级 ——
+    function vibrate (ms) {
+      try {
+        if (isWx) {
+          if (typeof wx.vibrateShort === 'function') wx.vibrateShort({ type: 'light' })
+        } else if (global.navigator && typeof global.navigator.vibrate === 'function') {
+          global.navigator.vibrate(ms || 12)
+        }
+      } catch (e) { /* 震动不可用直接忽略，不影响游戏 */ }
+    }
+
     return {
       isWx: isWx,
       canvas: canvas,
@@ -229,6 +241,7 @@
       get dpr () { return dpr },
       bindPointer: bindPointer,
       onResize: onResize,
+      vibrate: vibrate,
       storage: { get: storageGet, set: storageSet },
       audio: { play: playSound, unlock: unlockAudio, names: Object.keys(SOUNDS) }
     }
