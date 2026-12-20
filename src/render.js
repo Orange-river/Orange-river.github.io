@@ -941,10 +941,41 @@
       else if (level.mode === 'escort') objective = '粮车 ' + Math.ceil(level.escortHp) + '/' + C.escortMaxHp
       else if (level.mode === 'defend') objective = '守城波次 ' + Math.min(4, level.defeatedEnemyCount() + 1) + '/4'
       if (objective) {
-        ctx.fillStyle = 'rgba(0,0,0,0.62)'; roundRect(ctx, 12, 134, 180, 32, 14); ctx.fill()
-        ctx.fillStyle = '#ffffff'; ctx.fillText(objective, 23, 150)
+        // 20261220a：限时关剩余不足时目标条变红脉冲，给明确的倒计时压力
+        var alert = level.mode === 'timed' && level.timeLeft <= C.tickAlertSeconds
+        var pulse = 0.5 + 0.5 * Math.sin((this.clock || 0) / 150)
+        ctx.fillStyle = alert ? 'rgba(190,32,32,' + (0.62 + 0.28 * pulse).toFixed(3) + ')' : 'rgba(0,0,0,0.62)'
+        roundRect(ctx, 12, 134, 180, 32, 14); ctx.fill()
+        ctx.fillStyle = alert ? '#ffe3e3' : '#ffffff'
+        ctx.fillText(objective, 23, 150)
       }
     }
+  }
+
+  // 20261220a：首关新手引导浮条（gold 描边胶囊，只在 step >= 0 时显示）
+  Renderer.prototype.guide = function (step) {
+    if (!(step >= 0)) return
+    var texts = [
+      '按住屏幕左右拖动 · 控制队伍移动',
+      '穿过蓝色兵牌 · 收编士兵壮大队伍',
+      '贴向一侧吃门牌 · 居中穿过会错过'
+    ]
+    var text = texts[Math.min(step, texts.length - 1)]
+    var ctx = this.ctx, w = this.w
+    var y = this.h * 0.30
+    ctx.font = 'bold ' + Math.round(w * 0.042) + 'px Arial'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    var tw = ctx.measureText(text).width
+    var bw = Math.min(w - 24, tw + 44), bh = 46
+    var bx = (w - bw) / 2
+    ctx.fillStyle = 'rgba(20,26,22,0.72)'
+    roundRect(ctx, bx, y - bh / 2, bw, bh, bh / 2); ctx.fill()
+    ctx.strokeStyle = C.color.gold
+    ctx.lineWidth = 2
+    roundRect(ctx, bx, y - bh / 2, bw, bh, bh / 2); ctx.stroke()
+    ctx.fillStyle = '#fff6c8'
+    ctx.fillText(text, w / 2, y)
   }
 
   Renderer.prototype.panel = function () {
