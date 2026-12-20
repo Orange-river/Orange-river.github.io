@@ -202,7 +202,7 @@
     .legend i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 3px; background: var(--accent-2); }
     .legend span:last-child i { background: #6b8f80; }
     .note { margin: 22px 0; padding: 18px 20px; border-left: 2px solid var(--accent); background: var(--panel); color: var(--muted); font-size: 13px; }
-    /* AI 时代思考 */
+    /* AI 时代 */
     .thought-lead { max-width: 760px; }
     .thought-toolbar { margin-top: 26px; }
     .thought-group { margin-top: 38px; }
@@ -213,10 +213,8 @@
     .thought-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
     .thought-card { padding: 22px 24px; transition: .22s ease; }
     .thought-card:hover { transform: translateY(-3px); border-color: rgba(10, 122, 104, .36); background: var(--bubble-hover); box-shadow: 0 18px 40px rgba(13, 75, 55, .13); }
-    .thought-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    .thought-level { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; background: rgba(99, 214, 193, .14); color: var(--accent-2); font-size: 11px; font-weight: 800; letter-spacing: .12em; }
-    .thought-level.core { background: rgba(111, 213, 139, .18); color: var(--accent); }
-    .thought-no { color: rgba(23, 68, 51, .46); font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+    .thought-meta { display: flex; align-items: center; gap: 12px; }
+    .thought-no { color: rgba(23, 68, 51, .52); font-size: 11px; font-weight: 800; letter-spacing: .12em; }
     .thought-title { margin: 14px 0 8px; color: var(--text); font-size: 17px; font-weight: 800; line-height: 1.45; letter-spacing: -.01em; }
     .thought-body { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.7; }
     .thought-preview-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -247,10 +245,13 @@
     .footer-brand-block strong { color: #486457; font-size: 11.5px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
     .footer-brand-block p { margin: 0; color: #72867b; font-size: 11px; }
     .footer-brand-block .footer-legal { color: #8a9c92; font-size: 10.5px; }
-    .footer-contact { display: flex; align-items: center; gap: 4px; padding: 0; border: 0; flex: 0 0 auto; }
-    .footer-contact button { padding: 3px 8px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: #586f63; font-size: 11px; line-height: 1.45; cursor: pointer; white-space: nowrap; transition: .2s ease; }
-    .footer-contact button:hover { color: #0d4b37; background: rgba(23, 110, 84, .07); border-color: rgba(23, 110, 84, .14); }
-    .footer-contact .dot { color: #a3b4aa; font-size: 10px; }
+    .footer-contact { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding: 0; border: 0; flex: 0 0 auto; }
+    .footer-contact-hint { color: #0d5b44; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; white-space: nowrap; }
+    .footer-contact button { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border: 1px solid rgba(255, 255, 255, .34); border-radius: 999px; background: linear-gradient(135deg, #0f6f53 0%, #0a8b6f 100%); color: #f4fcf8; font-size: 11.5px; font-weight: 800; line-height: 1.4; letter-spacing: .01em; cursor: pointer; white-space: nowrap; box-shadow: 0 6px 16px rgba(13, 75, 55, .22), inset 0 1px 0 rgba(255, 255, 255, .28); transition: transform .18s ease, box-shadow .18s ease, filter .18s ease; }
+    .footer-contact button:hover { transform: translateY(-1px); filter: brightness(1.06); box-shadow: 0 9px 22px rgba(13, 75, 55, .30), inset 0 1px 0 rgba(255, 255, 255, .35); }
+    .footer-contact button:active { transform: translateY(0) scale(.98); }
+    .footer-contact button:focus-visible { outline: 2px solid #0a8b76; outline-offset: 2px; }
+    .footer-contact .copy-icon { width: 12px; height: 12px; flex: 0 0 auto; opacity: .92; }
     .copy-toast { position: fixed; left: 50%; bottom: 28px; z-index: 120; transform: translate(-50%, 16px); padding: 10px 16px; border: 1px solid rgba(111, 213, 139, .42); border-radius: 999px; background: #0d4b37; color: #f3fbf7; font-size: 13px; box-shadow: 0 12px 30px rgba(13, 75, 55, .26); opacity: 0; pointer-events: none; transition: .22s ease; }
     .copy-toast.show { opacity: 1; transform: translate(-50%, 0); }
     @media (max-width: 900px) {
@@ -298,12 +299,12 @@
         <span>落地案例集<small>FROM MODEL TO RESULT</small></span>
       </a>
       <div class="nav-links" id="navLinks">
-        <a href="#insights" data-nav="insights">行业判断</a>
         <a href="#cases" data-nav="cases">案例库</a>
-        <a href="#notes" data-nav="notes">场景实践</a>
-        <a href="#thoughts" data-nav="thoughts">AI时代思考</a>
-        <a href="#method" data-nav="method">交付方法</a>
         <a href="#graph" data-nav="graph">能力图谱</a>
+        <a href="#method" data-nav="method">交付方法</a>
+        <a href="#notes" data-nav="notes">场景实践</a>
+        <a href="#insights" data-nav="insights">行业判断</a>
+        <a href="#thoughts" data-nav="thoughts">AI 时代</a>
         <a class="nav-cta" href="#cases">查看全部案例</a>
       </div>
     </div>
@@ -319,9 +320,9 @@
         <p class="footer-legal">案例与场景均已脱敏，数据来自复盘与交付材料；培训/演示条目不等同全量上线或收益承诺。</p>
       </div>
       <div class="footer-contact" aria-label="联系方式">
-        <button type="button" data-copy="17799844390" data-copy-label="电话号码" aria-label="复制电话号码 17799844390" title="点击复制电话号码">电话 17799844390</button>
-        <span class="dot" aria-hidden="true">·</span>
-        <button type="button" data-copy="qfei_FDE" data-copy-label="微信号" aria-label="复制微信号 qfei_FDE" title="点击复制微信号">微信 qfei_FDE</button>
+        <span class="footer-contact-hint">点击复制</span>
+        <button type="button" data-copy="17799844390" data-copy-label="电话号码" aria-label="点击复制电话号码 17799844390" title="点击复制电话号码"><svg class="copy-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.2" y="5.2" width="7.8" height="8.6" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.35"/><path d="M10.8 5.2V4.1c0-1-.7-1.7-1.7-1.7H4.2c-1 0-1.7.7-1.7 1.7v5c0 1 .7 1.7 1.7 1.7h1" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg><span>电话 17799844390</span></button>
+        <button type="button" data-copy="qfei_FDE" data-copy-label="微信号" aria-label="点击复制微信号 qfei_FDE" title="点击复制微信号"><svg class="copy-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.2" y="5.2" width="7.8" height="8.6" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.35"/><path d="M10.8 5.2V4.1c0-1-.7-1.7-1.7-1.7H4.2c-1 0-1.7.7-1.7 1.7v5c0 1 .7 1.7 1.7 1.7h1" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg><span>微信 qfei_FDE</span></button>
       </div>
     </div>
   </footer>
@@ -633,17 +634,14 @@
 
     const THOUGHTS = [
       {
-        "level": "核心",
         "title": "先想清楚三件事",
         "body": "方向往哪走、未来 3—5 年怎么规划、AI 怎么接进战略。看懂 AI 又懂业务的人，更容易找到自己的位置。"
       },
       {
-        "level": "核心",
         "title": "个人变快，不等于团队提效",
         "body": "大模型让人人变快，但协作跟不上，团队和企业未必提效。真正放大价值靠协同，把跑通的流程沉淀成 SOP 和知识库。"
       },
       {
-        "level": "核心",
         "title": "AI 接重复活，人做高价值的事",
         "body": "重复、耗时、低价值的事交给 AI；直觉、权衡、创新留给人。"
       }
@@ -693,7 +691,7 @@
     function thoughtCard(item) {
       const index = String(THOUGHTS.indexOf(item) + 1).padStart(2, "0");
       return `<article class="card thought-card">
-        <div class="thought-meta"><span class="thought-level ${item.level === "核心" ? "core" : ""}">${item.level}</span><span class="thought-no">${index} / ${THOUGHTS.length}</span></div>
+        <div class="thought-meta"><span class="thought-no">${index} / ${THOUGHTS.length}</span></div>
         <h3 class="thought-title">${esc(item.title)}</h3>
         <p class="thought-body">${esc(item.body)}</p>
       </article>`;
@@ -706,7 +704,7 @@
             <span class="eyebrow">AI Delivery · Field Proven</span>
             <h1>让 AI 进入业务现场，<br>交付<em>看得见的结果</em></h1>
             <p class="hero-copy">不只展示模型能做什么，更展示它如何进入订单、库存、图纸、经营数据、委托、报告与 AI 搜索入口——从数据治理、多模态识别到 Agent 编排，从确定性生成到 GEO 运营。</p>
-            <div class="actions"><a class="btn btn-primary" href="#cases">进入案例库 ${arrow}</a><a class="btn" href="#insights">先看行业判断</a></div>
+            <div class="actions"><a class="btn btn-primary" href="#cases">进入案例库 ${arrow}</a><a class="btn" href="#graph">看能力图谱</a></div>
           </div>
           <div class="hero-panel">
             <span class="panel-label">代表项目 · 制造业需求计划</span>
@@ -723,16 +721,16 @@
           <div class="grid-2">${CASES.map(caseCard).join("")}</div>
         </div>
         <div class="section">
-          <div class="section-head"><div><span class="eyebrow">Field Notes · 2026.12.17</span><h2>把一场培训，变成一组<br>能带走的业务成果</h2></div><div><p>4 条现场记录合并为 5 个可复用场景：从经营日报、隐患闭环到电商内容与销售方案，每条都能直接点开查看。</p><a class="btn" style="margin-top:16px" href="#notes">查看全部场景 ${arrow}</a></div></div>
-          <div class="grid-2">${FIELD_NOTES.map(noteCard).join("")}</div>
-        </div>
-        <div class="section">
           <div class="section-head"><div><span class="eyebrow">Delivery Logic</span><h2>AI 落地不是堆功能，<br>而是完成五次对齐</h2></div><a class="btn" href="#method">查看完整方法 ${arrow}</a></div>
           <div class="method-flow">${METHOD_STEPS.map(s => `<div class="method-step"><h3>${s[0]}</h3><p>${s[1]}</p></div>`).join("")}</div>
         </div>
+        <div class="section">
+          <div class="section-head"><div><span class="eyebrow">Field Notes · 2026.12.17</span><h2>把一场培训，变成一组<br>能带走的业务成果</h2></div><div><p>4 条现场记录合并为 5 个可复用场景：从经营日报、隐患闭环到电商内容与销售方案，每条都能直接点开查看。</p><a class="btn" style="margin-top:16px" href="#notes">查看全部场景 ${arrow}</a></div></div>
+          <div class="grid-2">${FIELD_NOTES.map(noteCard).join("")}</div>
+        </div>
         <div class="section thought-preview">
-          <div class="section-head"><div><span class="eyebrow">AI Era Notes</span><h2>AI 时代思考</h2></div><div><p>${THOUGHTS.length} 条核心判断，压缩成短句。先看案例，有兴趣再翻。</p><a class="btn" style="margin-top:16px" href="#thoughts">查看 AI 时代思考 ${arrow}</a></div></div>
-          <div class="thought-preview-strip">${THOUGHTS.filter(t => t.level === "核心").map((t, i) => `<a class="card thought-preview-link" href="#thoughts"><span>0${i + 1}</span>${esc(t.title)} ${arrow}</a>`).join("")}</div>
+          <div class="section-head"><div><span class="eyebrow">AI Era</span><h2>AI 时代</h2></div><div><p>${THOUGHTS.length} 条一线判断，压缩成短句。先看案例，有兴趣再翻。</p><a class="btn" style="margin-top:16px" href="#thoughts">查看 AI 时代 ${arrow}</a></div></div>
+          <div class="thought-preview-strip">${THOUGHTS.map((t, i) => `<a class="card thought-preview-link" href="#thoughts"><span>0${i + 1}</span>${esc(t.title)} ${arrow}</a>`).join("")}</div>
         </div>
       </section>`;
     }
@@ -748,7 +746,7 @@
 
     function viewThoughts() {
       return `<section class="view">
-        <div class="page-head thought-lead"><span class="eyebrow">AI Era Notes</span><h1 class="page-title">AI 时代思考</h1><p>${THOUGHTS.length} 条核心判断，压缩成短句，每条只留一句结论。</p></div>
+        <div class="page-head thought-lead"><span class="eyebrow">AI Era</span><h1 class="page-title">AI 时代</h1><p>${THOUGHTS.length} 条一线判断，压缩成短句，每条只留一句结论。</p></div>
         <div class="thought-grid" style="margin-top:30px">${THOUGHTS.map(thoughtCard).join("")}</div>
         <div class="note">以上为一线实践中的个人判断，不是市场统计或行业排名。</div>
       </section>`;
