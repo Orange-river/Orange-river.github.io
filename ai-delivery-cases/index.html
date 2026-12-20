@@ -646,111 +646,6 @@
         "level": "核心",
         "title": "AI 接重复活，人做高价值的事",
         "body": "重复、耗时、低价值的事交给 AI；直觉、权衡、创新留给人。"
-      },
-      {
-        "level": "基础",
-        "title": "AI 会编，结果要人校验",
-        "body": "中间过程可以让 AI 干，最终结果必须由人确认。"
-      },
-      {
-        "level": "基础",
-        "title": "关键是想得到用在哪",
-        "body": "AI 现在不是能不能做，而是想不想得到入口；把 AI 和现有工具组合起来用。"
-      },
-      {
-        "level": "基础",
-        "title": "能写死的规则别丢给 AI",
-        "body": "流程固定、规则清楚的环节用代码写死；分类判断用小模型加规则兜底。"
-      },
-      {
-        "level": "基础",
-        "title": "你比 AI 先到未来吗",
-        "body": "AI 造不出还不存在的东西。从 0 到 1 的方向、玩法和取舍，还是人出题、人拍板。"
-      },
-      {
-        "level": "进阶",
-        "title": "多 Agent 先定交接格式",
-        "body": "先把输入输出和交接格式定死，再让多个智能体干活。"
-      },
-      {
-        "level": "进阶",
-        "title": "每一步都要能查、能回放",
-        "body": "日志从第一天就记，过程可追溯，出问题才查得清。"
-      },
-      {
-        "level": "进阶",
-        "title": "反馈要能改到下一次",
-        "body": "人定方向、AI 执行、验证后复用；一次反馈要真正改到下一轮。"
-      },
-      {
-        "level": "进阶",
-        "title": "先看懂生意，再决定怎么查数",
-        "body": "同样是增长，不同生意原因不同；先理解业务，再选数据分析路径。"
-      },
-      {
-        "level": "进阶",
-        "title": "95% 的 GenAI 项目没跑出价值",
-        "body": "做成的那 5%，都把 AI 嵌进日常工作流，并持续反馈、迭代。"
-      },
-      {
-        "level": "进阶",
-        "title": "AI 项目常败在最后一公里",
-        "body": "需求误读、数据不可用、系统接不进、现场没人管、价值没人算，这五处最容易断。"
-      },
-      {
-        "level": "进阶",
-        "title": "客户说的，未必是真正要的",
-        "body": "把表面诉求往下追问，找到背后的业务目标再动手。"
-      },
-      {
-        "level": "进阶",
-        "title": "模型是手段，不是目标",
-        "body": "立项书只写业务指标，别把“上某个大模型”当成目标。"
-      },
-      {
-        "level": "进阶",
-        "title": "第一个场景别超过 2 个",
-        "body": "先做出一个看得见的胜利，再复制，胜过一上来铺十处工地。"
-      },
-      {
-        "level": "进阶",
-        "title": "先拿真实脏数据测，再谈上线",
-        "body": "Demo 很炫、上线翻车，多半是拿精选样例测试，没覆盖真实生产的脏数据和边界情况。"
-      },
-      {
-        "level": "进阶",
-        "title": "验收标准一开始就冻结",
-        "body": "标准不能中途跟着结果放松；要改，只能走签字变更。"
-      },
-      {
-        "level": "进阶",
-        "title": "周报头条写业务价值",
-        "body": "系统可用性、响应速度只是及格线，不是功劳簿。"
-      },
-      {
-        "level": "进阶",
-        "title": "异常要登记，才算闭环",
-        "body": "每个问题都进登记册，能分级、能闭环、能复盘。"
-      },
-      {
-        "level": "进阶",
-        "title": "能力转移看实操，不看签到",
-        "body": "认证要考实操；只教怎么用、不教为什么和什么时候不能用，能力带不走。"
-      },
-      {
-        "level": "进阶",
-        "title": "不复盘，只是经历",
-        "body": "复盘过的才是经验；“哪些做法必须戒除”这一栏不能空。"
-      },
-      {
-        "level": "进阶",
-        "title": "能复制，不等于该复制",
-        "body": "没标准化就推广，复制的是失败；条件不达标硬推，容易双倍返工还砸口碑。"
-      },
-      {
-        "level": "进阶",
-        "title": "坏消息不能瞒",
-        "body": "客户能接受失败，不能接受隐瞒；把 POC 做成面子工程，是驻场大忌。"
       }
     ];
 
@@ -770,7 +665,7 @@
     ];
 
     /* ===== 视图层：纯函数组合页面，不直接修改业务数据 ===== */
-    const state = { industry: "全部", query: "", thoughtLevel: "全部", thoughtQuery: "" };
+    const state = { industry: "全部", query: "" };
     const app = document.getElementById("app");
     const esc = (value) => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     const arrow = '<span aria-hidden="true">→</span>';
@@ -836,7 +731,7 @@
           <div class="method-flow">${METHOD_STEPS.map(s => `<div class="method-step"><h3>${s[0]}</h3><p>${s[1]}</p></div>`).join("")}</div>
         </div>
         <div class="section thought-preview">
-          <div class="section-head"><div><span class="eyebrow">AI Era Notes</span><h2>AI 时代思考</h2></div><div><p>${THOUGHTS.length} 条一线判断，压缩成短句。先看案例，有兴趣再翻。</p><a class="btn" style="margin-top:16px" href="#thoughts">查看全部思考 ${arrow}</a></div></div>
+          <div class="section-head"><div><span class="eyebrow">AI Era Notes</span><h2>AI 时代思考</h2></div><div><p>${THOUGHTS.length} 条核心判断，压缩成短句。先看案例，有兴趣再翻。</p><a class="btn" style="margin-top:16px" href="#thoughts">查看 AI 时代思考 ${arrow}</a></div></div>
           <div class="thought-preview-strip">${THOUGHTS.filter(t => t.level === "核心").map((t, i) => `<a class="card thought-preview-link" href="#thoughts"><span>0${i + 1}</span>${esc(t.title)} ${arrow}</a>`).join("")}</div>
         </div>
       </section>`;
@@ -851,28 +746,10 @@
       </section>`;
     }
 
-    function filteredThoughts() {
-      const q = state.thoughtQuery.trim().toLowerCase();
-      return THOUGHTS.filter(t => (state.thoughtLevel === "全部" || t.level === state.thoughtLevel) && (!q || [t.title, t.body, t.level].join(" ").toLowerCase().includes(q)));
-    }
-
-    function renderThoughtGroups(list) {
-      const levels = ["核心", "基础", "进阶"];
-      const htmlGroups = levels.map(level => {
-        const group = list.filter(t => t.level === level);
-        if (!group.length) return "";
-        return `<section class="thought-group"><div class="thought-group-head"><h2>${level}</h2><span>${group.length} 条</span></div><div class="thought-grid">${group.map(thoughtCard).join("")}</div></section>`;
-      }).join("");
-      return htmlGroups || '<div class="empty">没有匹配的思考，请更换关键词或层级。</div>';
-    }
-
     function viewThoughts() {
-      const list = filteredThoughts();
-      const levels = ["全部", "核心", "基础", "进阶"];
       return `<section class="view">
-        <div class="page-head thought-lead"><span class="eyebrow">AI Era Notes</span><h1 class="page-title">AI 时代思考</h1><p>${THOUGHTS.length} 条一线判断，压缩成短句；按核心、基础、进阶整理，每条只留一句结论。</p></div>
-        <div class="toolbar thought-toolbar"><input id="thoughtSearch" class="search" type="search" placeholder="搜索关键词，如：Agent、数据、验收" value="${esc(state.thoughtQuery)}" aria-label="搜索 AI 时代思考"><div class="filters">${levels.map(l => `<button class="chip ${state.thoughtLevel === l ? "active" : ""}" data-thought-level="${l}">${l}</button>`).join("")}</div></div>
-        <div id="thoughtResults">${renderThoughtGroups(list)}</div>
+        <div class="page-head thought-lead"><span class="eyebrow">AI Era Notes</span><h1 class="page-title">AI 时代思考</h1><p>${THOUGHTS.length} 条核心判断，压缩成短句，每条只留一句结论。</p></div>
+        <div class="thought-grid" style="margin-top:30px">${THOUGHTS.map(thoughtCard).join("")}</div>
         <div class="note">以上为一线实践中的个人判断，不是市场统计或行业排名。</div>
       </section>`;
     }
@@ -1012,8 +889,6 @@
     document.addEventListener("click", event => {
       const copyBtn = event.target.closest("[data-copy]");
       if (copyBtn) { copyText(copyBtn.dataset.copy, copyBtn.dataset.copyLabel); return; }
-      const thoughtLevel = event.target.closest("[data-thought-level]");
-      if (thoughtLevel) { const y = window.scrollY; state.thoughtLevel = thoughtLevel.dataset.thoughtLevel; render(); window.scrollTo({ top: y, behavior: "instant" }); return; }
       const industry = event.target.closest("[data-industry]");
       if (industry) { state.industry = industry.dataset.industry; render(); return; }
       const routeNode = event.target.closest("[data-route]");
@@ -1054,11 +929,6 @@
         const list = filteredCases();
         document.getElementById("caseResults").innerHTML = list.length ? list.map(caseCard).join("") : '<div class="empty">没有匹配的案例，请更换关键词或行业。</div>';
         return;
-      }
-      if (event.target.id === "thoughtSearch") {
-        state.thoughtQuery = event.target.value;
-        const list = filteredThoughts();
-        document.getElementById("thoughtResults").innerHTML = renderThoughtGroups(list);
       }
     });
     window.addEventListener("hashchange", render);
