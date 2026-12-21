@@ -54,6 +54,7 @@
     this._tickSec = -1         // 限时关倒数已发声的秒数
     this._lastVibAt = 0        // 上次收兵震动时间戳
     this.buffOpen = false      // 20261221a：小兵增益面板是否打开（打开时冻结战斗，点击任意处关闭）
+    this.shake = 0             // 20261221b：震屏强度（像素），Boss 重劈时拉高，逐帧衰减
     this.storage = this.platform.storage || null
     this.audio = this.platform.audio || null
     this.loadSave()
@@ -184,6 +185,7 @@
   Main.prototype.toMenu = function () {
     this.paused = false
     this.buffOpen = false
+    this.shake = 0
     this.state = S.MENU
     this.fx.clear()
   }
@@ -302,6 +304,7 @@
     this.loseReason = 'army'
     this.paused = false
     this.buffOpen = false
+    this.shake = 0
     this.state = S.PLAYING
     // 20261220a：首关且尚未看过引导时，分步提示操作；引导完成或过关后持久化，不再出现
     this.guideStep = (idx === 0 && !this.guided) ? 0 : -1
@@ -387,13 +390,15 @@
   var SFX = {
     pickup: 'pickup', gate: 'gate', troop: 'troop', event: 'event',
     waveClear: 'waveClear', generalDown: 'generalDown', enemySkill: 'enemySkill',
-    bossPhase: 'bossPhase', lose: 'lose', gateMiss: 'miss', levelComplete: 'win'
+    bossPhase: 'bossPhase', bossStrike: 'bossStrike', generalStrike: 'generalStrike',
+    lose: 'lose', gateMiss: 'miss', levelComplete: 'win'
   }
 
   // 关卡事件 → 震动强度（毫秒）；收兵单独走节流
   var VIB = {
     pickup: 10, gate: 18, troop: 18, event: 18, waveClear: 20,
-    generalDown: 30, enemySkill: 25, bossPhase: 35, lose: 50, levelComplete: 30
+    generalDown: 30, enemySkill: 25, bossPhase: 35, lose: 50, levelComplete: 30,
+    bossStrike: 30, generalStrike: 16
   }
 
   Main.prototype.handleEvents = function (events) {
@@ -440,6 +445,14 @@
       } else if (e.type === 'enemySkill') {
         this.fx.addBurst(e.x, e.y, '#ff774d', 28)
         this.fx.addFloat('武将横扫', this.player.x, this.level.groundY - 190, '#ffad8a', true)
+      } else if (e.type === 'bossStrike' || e.type === 'generalStrike') {
+        // 20261221b：武将与 Boss 落刀瞬间——冲击环 + 尘土 + 飘字 + 震屏
+        var heavy = e.type === 'bossStrike'
+        this.fx.addRing(e.x, e.y, heavy ? '#ff4d55' : '#ffb066')
+        this.fx.addBurst(e.x, e.y - this.w * 0.08, heavy ? '#ff3344' : '#ff9f5a', heavy ? 30 : 16)
+        this.fx.addFloat(heavy ? 'Boss 重劈！' : '武将劈砍！', this.player.x,
+          this.level.groundY - (heavy ? 220 : 190), heavy ? '#ff7b83' : '#ffc08a', true)
+        this.shake = Math.max(this.shake || 0, heavy ? 11 : 6)
       } else if (e.type === 'bossPhase') {
         this.fx.addBurst(this.player.x, this.level.groundY - 90, '#ff3344', 40)
         this.fx.addFloat('Boss ' + e.phase + '阶段技！', this.player.x, this.level.groundY - 205, '#ff7b83', true)
@@ -522,6 +535,7 @@
 
   Main.prototype.update = function (dt) {
     if (this.paused || this.buffOpen) return
+    this.shake = Math.max(0, (this.shake || 0) - dt * 36)
     if (this.state !== S.PLAYING) { this.fx.update(dt); return }
     this.player.update(dt)
     var events = this.level.update(dt, this.player)
@@ -559,7 +573,7 @@
       return
     }
 
-    r.world(this.level, this.player, this.fx, this.coins, this.state === S.PLAYING)
+    r.world(this.level, this.player, this.fx, this.coins, this.state === S.PLAYING, this.shake || 0)
     if (this.state === S.PLAYING) {
       if (!this.paused && !this.buffOpen && this.guideStep >= 0) r.guide(this.guideStep)
       r.pauseButton()
