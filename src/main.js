@@ -53,6 +53,7 @@
     this.guideStep = -1        // 当前引导步骤，-1 表示不显示
     this._tickSec = -1         // 限时关倒数已发声的秒数
     this._lastVibAt = 0        // 上次收兵震动时间戳
+    this.buffOpen = false      // 20261221a：小兵增益面板是否打开（打开时冻结战斗，点击任意处关闭）
     this.storage = this.platform.storage || null
     this.audio = this.platform.audio || null
     this.loadSave()
@@ -166,18 +167,23 @@
     if (!!on === this.paused) return
     if (on && this.state !== S.PLAYING) return
     this.paused = !!on
+    // 20261221a：切后台自动暂停时把增益面板一并收起，回来直接看到暂停面板
+    if (this.paused) this.buffOpen = false
     // 恢复后重新计时，避免把暂停的那段时间算进这一帧的 dt
     if (!this.paused) this.lastTs = 0
   }
 
   Main.prototype.togglePause = function () {
     if (this.state !== S.PLAYING) return
+    // 20261221a：增益面板打开时按 P / Esc 先收起面板，不进入暂停
+    if (this.buffOpen) { this.buffOpen = false; this.sfx('click'); return }
     this.setPaused(!this.paused)
     this.sfx('pause')
   }
 
   Main.prototype.toMenu = function () {
     this.paused = false
+    this.buffOpen = false
     this.state = S.MENU
     this.fx.clear()
   }
@@ -215,6 +221,8 @@
 
   Main.prototype.onPress = function (p) {
     if (this.audio) this.audio.unlock()
+    // 20261221a：增益面板打开时点任意处关闭并恢复战斗（不触发收兵移动）
+    if (this.buffOpen) { this.buffOpen = false; this.sfx('click'); return }
     if (this.paused) {
       if (inRect(p, this.renderer.buttonRect(0.50))) { this.setPaused(false); this.sfx('click') }
       else if (inRect(p, this.renderer.buttonRect(0.60))) this.toggleMute()
@@ -223,6 +231,7 @@
     }
     if (this.state === S.PLAYING) {
       if (inRect(p, this.renderer.pauseRect())) { this.setPaused(true); this.sfx('pause'); return }
+      if (inRect(p, this.renderer.buffRect())) { this.buffOpen = true; this.sfx('click'); return }
       this.player.setTarget(p.x)
       return
     }
@@ -292,6 +301,7 @@
     this.fx.clear()
     this.loseReason = 'army'
     this.paused = false
+    this.buffOpen = false
     this.state = S.PLAYING
     // 20261220a：首关且尚未看过引导时，分步提示操作；引导完成或过关后持久化，不再出现
     this.guideStep = (idx === 0 && !this.guided) ? 0 : -1
@@ -450,8 +460,68 @@
     }
   }
 
+  // 20261221a：小兵增益面板的数据——每名小兵当前生效的全部加成，全部按真实公式现算
+  Main.prototype.buffInfo = function () {
+    var p = this.player
+    if (!p) return null
+    var unit = Content.unit(p.unitType)
+    var beats = Content.unit(unit.strongAgainst)
+    var counteredBy = ''
+    for (var uid in Content.unitTypes) {
+      if (Content.unitTypes[uid].strongAgainst === p.unitType) counteredBy = Content.unitTypes[uid].name
+    }
+    var eq = p.equipment || []
+    var tal = p.talents || []
+    // 单件来源的数值也从 buildModifiers 取，改了 buildModifiers 这里不会跑偏
+    var eqMod = function (id) { return CR.Logic.buildModifiers({ equipment: [id] }) }
+    var talMod = function (id) { return CR.Logic.buildModifiers({ talents: [id] }) }
+    var pct = function (m) { var v = Math.round((m - 1) * 100); return (v > 0 ? '+' : '') + v + '%' }
+    var mul = function (m) { return '×' + m.toFixed(2) }
+    var none = '无加成'
+
+    // 每兵生命 = 基础 1 + 体质等级 × 每级加血 + 明光铠 + 强健
+    var hpParts = ['基础 1']
+    if (p.vitalityLevel > 0) hpParts.push('体质Lv.' + p.vitalityLevel + ' +' + (p.vitalityLevel * C.hpPerVitalityUpgrade))
+    if (eq.indexOf('armor') >= 0) hpParts.push('明光铠 +' + eqMod('armor').hpBonus)
+    if (tal.indexOf('medic') >= 0) hpParts.push('强健 +' + talMod('medic').hpBonus)
+
+    // 子弹伤害 = (1 + 攻击等级 × 每级增伤) × 装备/天赋伤害修正 × 磨刀犒赏
+    var dmgParts = []
+    if (p.attackLevel > 0) dmgParts.push('攻击Lv.' + p.attackLevel + ' +' + Math.round(p.attackLevel * C.attackDamagePerUpgrade * 100) + '%')
+    if (eq.indexOf('blade') >= 0) dmgParts.push('青龙刀 ' + pct(eqMod('blade').damage))
+    if (tal.indexOf('berserk') >= 0) dmgParts.push('破阵 ' + pct(talMod('berserk').damage))
+    if (this.bonusDamage > 0) dmgParts.push('磨刀 +' + Math.round(this.bonusDamage * 100) + '%')
+    var totalDamage = (1 + Math.max(0, p.attackLevel || 0) * C.attackDamagePerUpgrade) * p.damageMultiplier
+
+    // 其余倍率直接取玩家实体的最终修正，保证与战斗口径一致
+    var fireParts = tal.indexOf('rapid') >= 0 ? ['连射 ' + pct(talMod('rapid').fireRate)] : []
+    var inParts = tal.indexOf('ironwall') >= 0 ? ['铁壁 ' + pct(talMod('ironwall').incoming)] : []
+    var recParts = []
+    if (eq.indexOf('bag') >= 0) recParts.push('行军囊 ' + pct(eqMod('bag').recruit))
+    if (tal.indexOf('recruiter') >= 0) recParts.push('号令 ' + pct(talMod('recruiter').recruit))
+    var coinParts = tal.indexOf('lucky') >= 0 ? ['掠夺 ' + pct(talMod('lucky').coin)] : []
+
+    return {
+      unit: unit.name,
+      beats: beats ? beats.name : '',
+      counteredBy: counteredBy,
+      advantage: C.counterAdvantage,
+      disadvantage: C.counterDisadvantage,
+      rows: [
+        { key: 'hp', label: '每兵生命', value: p.hpPerUnit + ' 血', detail: hpParts.join(' · ') },
+        { key: 'damage', label: '子弹伤害', value: mul(totalDamage), detail: dmgParts.length ? dmgParts.join(' · ') : none },
+        { key: 'fireRate', label: '射击速度', value: mul(p.fireRateMultiplier), detail: fireParts.length ? fireParts.join(' · ') : none },
+        { key: 'incoming', label: '受到伤害', value: mul(p.incomingMultiplier), detail: inParts.length ? inParts.join(' · ') : none },
+        { key: 'recruit', label: '收编兵力', value: mul(p.recruitMultiplier), detail: recParts.length ? recParts.join(' · ') : none },
+        { key: 'coin', label: '金币获取', value: mul(p.coinMultiplier), detail: coinParts.length ? coinParts.join(' · ') : none }
+      ],
+      count: Math.round(p.count),
+      coins: this.coins || 0
+    }
+  }
+
   Main.prototype.update = function (dt) {
-    if (this.paused) return
+    if (this.paused || this.buffOpen) return
     if (this.state !== S.PLAYING) { this.fx.update(dt); return }
     this.player.update(dt)
     var events = this.level.update(dt, this.player)
@@ -491,9 +561,11 @@
 
     r.world(this.level, this.player, this.fx, this.coins, this.state === S.PLAYING)
     if (this.state === S.PLAYING) {
-      if (!this.paused && this.guideStep >= 0) r.guide(this.guideStep)
+      if (!this.paused && !this.buffOpen && this.guideStep >= 0) r.guide(this.guideStep)
       r.pauseButton()
-      if (this.paused) r.pausePanel(this.muted)
+      r.buffButton()
+      if (this.buffOpen) r.buffPanel(this.buffInfo())
+      else if (this.paused) r.pausePanel(this.muted)
       return
     }
     if (this.state === S.WIN) {
@@ -532,7 +604,7 @@
         var detail = rw.detail
         if (rw.id === 'recruit') detail = '开局 +' + CR.Logic.rewardRecruitUnits(this.rewardBought) + ' 兵'
         else if (rw.id === 'sharpen' && this.bonusDamage > 0) detail = '伤害 +' + Math.round(this.bonusDamage * 100) + '% → +' + Math.round((this.bonusDamage + C.rewardDamageStep) * 100) + '%'
-        var tone = rw.id === 'recruit' ? ['#2e9e5b', '#1f7a45'] : (rw.id === 'sharpen' ? ['#d89a22', '#a66c12'] : ['#258fda', '#1769a8'])
+        var tone = rw.id === 'recruit' ? ['#2e9e5b', '#1f7a45'] : (rw.id === 'sharpen' ? ['#b68a22', '#8a6514'] : ['#258fda', '#1769a8'])
         r.campCard(r.rewardRect(k), rw.name, detail, this.coins >= cost ? cost + '金币' : '金币不足', tone[0], tone[1])
       }
       r.button(r.campButtonRect(), this.talentChosen ? '进入第 ' + (this.level.levelIndex + 2) + ' 关' : '请先选择天赋')
