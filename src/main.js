@@ -391,6 +391,7 @@
     pickup: 'pickup', gate: 'gate', troop: 'troop', event: 'event',
     waveClear: 'waveClear', generalDown: 'generalDown', enemySkill: 'enemySkill',
     bossPhase: 'bossPhase', bossStrike: 'bossStrike', generalStrike: 'generalStrike',
+    defendReady: 'troop', defendWave: 'enemySkill',
     lose: 'lose', gateMiss: 'miss', levelComplete: 'win'
   }
 
@@ -398,7 +399,7 @@
   var VIB = {
     pickup: 10, gate: 18, troop: 18, event: 18, waveClear: 20,
     generalDown: 30, enemySkill: 25, bossPhase: 35, lose: 50, levelComplete: 30,
-    bossStrike: 30, generalStrike: 16
+    bossStrike: 30, generalStrike: 16, defendReady: 16, defendWave: 20
   }
 
   Main.prototype.handleEvents = function (events) {
@@ -445,6 +446,15 @@
       } else if (e.type === 'enemySkill') {
         this.fx.addBurst(e.x, e.y, '#ff774d', 28)
         this.fx.addFloat('武将横扫', this.player.x, this.level.groundY - 190, '#ffad8a', true)
+      } else if (e.type === 'defendReady') {
+        // 20261221c：守城关抵达防线——提示接下来原地迎敌；随后每一波从城堡方向入场时再报波次
+        this.fx.addRing(e.x, e.y, C.color.gold)
+        this.fx.addFloat('抵达防线 · 原地守城', this.player.x, this.level.groundY - 170, C.color.gold, true, 1.6)
+      } else if (e.type === 'defendWave') {
+        var waveName = Content.unit(e.item.unitType).name
+        this.fx.addRing(e.x, e.y, '#ff6655')
+        this.fx.addFloat(e.boss ? '最终 Boss 亲征！' : '第 ' + e.round + '/4 波 · ' + waveName + '来袭',
+          e.x, Math.max(this.h * 0.30, e.y - 20), '#ff9d8a', true, 1.5)
       } else if (e.type === 'bossStrike' || e.type === 'generalStrike') {
         // 20261221b：武将与 Boss 落刀瞬间——冲击环 + 尘土 + 飘字 + 震屏
         var heavy = e.type === 'bossStrike'
