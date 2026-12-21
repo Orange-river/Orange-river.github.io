@@ -604,7 +604,7 @@
         var detail = rw.detail
         if (rw.id === 'recruit') detail = '开局 +' + CR.Logic.rewardRecruitUnits(this.rewardBought) + ' 兵'
         else if (rw.id === 'sharpen' && this.bonusDamage > 0) detail = '伤害 +' + Math.round(this.bonusDamage * 100) + '% → +' + Math.round((this.bonusDamage + C.rewardDamageStep) * 100) + '%'
-        var tone = rw.id === 'recruit' ? ['#2e9e5b', '#1f7a45'] : (rw.id === 'sharpen' ? ['#b68a22', '#8a6514'] : ['#258fda', '#1769a8'])
+        var tone = rw.id === 'recruit' ? ['#2e9e5b', '#1f7a45'] : (rw.id === 'sharpen' ? ['#d89a22', '#a66c12'] : ['#258fda', '#1769a8'])
         r.campCard(r.rewardRect(k), rw.name, detail, this.coins >= cost ? cost + '金币' : '金币不足', tone[0], tone[1])
       }
       r.button(r.campButtonRect(), this.talentChosen ? '进入第 ' + (this.level.levelIndex + 2) + ' 关' : '请先选择天赋')
