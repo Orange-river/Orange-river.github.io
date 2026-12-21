@@ -195,6 +195,9 @@
       waveClear: function () { tone(330, 0.08, 'triangle', 0.45); tone(440, 0.08, 'triangle', 0.45, null, 0.07); tone(554, 0.14, 'triangle', 0.45, null, 0.14) },
       generalDown: function () { tone(523, 0.1, 'triangle', 0.5); tone(659, 0.1, 'triangle', 0.5, null, 0.09); tone(784, 0.2, 'triangle', 0.5, null, 0.18) },
       enemySkill: function () { tone(150, 0.2, 'sawtooth', 0.32, 90) },
+      // 20261221b：武将劈砍（短促破风 + 闷响）与 Boss 重劈（低沉重击）
+      generalStrike: function () { tone(300, 0.07, 'sawtooth', 0.28, 140); tone(120, 0.1, 'triangle', 0.34, 70, 0.05) },
+      bossStrike: function () { tone(190, 0.2, 'sawtooth', 0.34, 80); tone(86, 0.26, 'triangle', 0.42, 48, 0.03) },
       bossPhase: function () { tone(220, 0.28, 'sawtooth', 0.34, 110); tone(440, 0.2, 'square', 0.2, 220, 0.05) },
       miss: function () { tone(300, 0.12, 'sine', 0.35, 210) },
       win: function () { tone(523, 0.1, 'triangle', 0.5); tone(659, 0.1, 'triangle', 0.5, null, 0.1); tone(784, 0.1, 'triangle', 0.5, null, 0.2); tone(1047, 0.26, 'triangle', 0.5, null, 0.3) },

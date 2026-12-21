@@ -51,6 +51,12 @@
     generalSkillHpRatio: 0.08,
     bossPhaseSkillRatio: 0.06,
     bossPhaseRate: [1, 1.25, 1.5],
+    // 20261221b：武将与 Boss 的近战挥砍动作节拍（举刀蓄力 → 落刀劈砍 → 收刀回正）。
+    // 只驱动动作、特效、震屏、音效与落刀事件，是表现层时序；近战伤害仍按原逐帧连续口径结算，平均 DPS 不变
+    generalAttackInterval: 1.5,   // 普通武将每隔多少秒劈一刀
+    generalAttackWindup: 0.45,    // 普通武将举刀蓄力前摇（秒）
+    bossAttackInterval: 1.8,      // Boss 每隔多少秒重劈一次
+    bossAttackWindup: 0.6,        // Boss 举刀蓄力前摇（秒），脚下红圈预警
 
     // 关卡模式与单机金币经济
     modeTimeLimit: 120,       // 限时关的硬上限（秒）
