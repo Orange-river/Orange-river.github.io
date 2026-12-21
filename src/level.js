@@ -49,6 +49,7 @@
       var it = this.data.items[i]
       it._done = false; it._dead = false; it._proj = null; it._engaged = false
       it._fxKills = 0; it._adv = 0; it._melee = false; it._skillClock = 0; it._skillFx = 0
+      it._atkClock = 0; it._atkState = 'idle'; it._atkCycleDmg = 0; it._strikeFx = 0; it._atkCount = 0
       it._phase = 1; it._defendActive = false
       it._fenceSide = null; it._chosen = null; it._missed = false; it._fly = null
       if (it.type === 'wave') { it._hp = it.count; it._maxHp = it.count }
@@ -247,6 +248,7 @@
       if (it.type === 'wave' || it.type === 'general') {
         it._fxKills = 0
         it._skillFx = Math.max(0, (it._skillFx || 0) - dt)
+        it._strikeFx = Math.max(0, (it._strikeFx || 0) - dt)
       }
 
       // 所有牌、门和事件都必须由玩家手动贴边选择，错过不自动补发
@@ -327,12 +329,42 @@
             damage: player.damageMultiplier || 1, fireRate: player.fireRateMultiplier || 1,
             incoming: player.incomingMultiplier || 1, enemyRate: enemyRate
           }
-          var combat = L.battleStep(player, it._hp, dt, it._melee, player.attackLevel || 0, C, mods)
-          it._hp = Math.max(0, it._hp - combat.damage)
+          var hpBefore = it._hp
+          // 20261221b：武将与 Boss 的近战伤害仍走原来的逐帧连续口径（不改平均 DPS，难度仿真与真实战斗保持同口径）；
+          // 下面只额外推进一套挥砍节拍时钟，供渲染层做“举刀蓄力 → 落刀劈砍 → 收刀”的动作与落刀事件
+          var combat = L.battleStep(player, hpBefore, dt, it._melee, player.attackLevel || 0, C, mods)
+          it._hp = Math.max(0, hpBefore - combat.damage)
           it._fxKills = combat.damage
           it._enemyDamage = combat.taken
           if (self.mode === 'escort' && it._melee) {
             self.escortHp = Math.max(0, self.escortHp - combat.taken * C.escortDamageFactor)
+          }
+
+          if (it.type === 'general' && it._melee) {
+            // 蓄力/收刀途中被打死：当帧起停止节拍，不再落下一刀
+            if (it._hp <= 0) {
+              it._atkState = 'idle'
+              it._strikeFx = 0
+            } else {
+              var atkInt = it.boss ? C.bossAttackInterval : C.generalAttackInterval
+              var atkWind = it.boss ? C.bossAttackWindup : C.generalAttackWindup
+              var prevAtk = it._atkClock || 0
+              it._atkClock = prevAtk + dt
+              it._atkCycleDmg = (it._atkCycleDmg || 0) + combat.taken
+              if (prevAtk < atkWind && it._atkClock >= atkWind) {
+                it._atkCount = (it._atkCount || 0) + 1
+                it._strikeFx = 0.4
+                var sb = self.enemyBounds(it)
+                // cycleDamage：这一轮挥砍期间队伍实际掉的血（仅用于飘字/表现，不重复扣血）
+                events.push({ type: it.boss ? 'bossStrike' : 'generalStrike', item: it,
+                  cycleDamage: it._atkCycleDmg, x: self.projX(sb.cx, it._proj.s), y: it._proj.sy })
+                it._atkCycleDmg = 0
+              }
+              if (it._atkClock >= atkInt) it._atkClock -= atkInt
+              it._atkState = it._atkClock < atkWind ? 'windup' : 'recover'
+            }
+          } else if (it.type === 'general' && it._hp <= 0) {
+            it._atkState = 'idle'
           }
 
           // Boss阈值按顺序各触发一次；已经被当帧击杀时不补放阶段技
