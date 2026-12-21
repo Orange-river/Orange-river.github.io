@@ -53,6 +53,27 @@
     ctx.fillText(text, tx, y)
   }
 
+  // 20261221a：按像素宽度逐字折行（增益面板的明细文字用；只在面板打开时调用，开销可忽略）
+  function wrapLines (ctx, text, maxWidth) {
+    var lines = []
+    var cur = ''
+    for (var i = 0; i < text.length; i++) {
+      var next = cur + text[i]
+      if (cur && ctx.measureText(next).width > maxWidth) {
+        lines.push(cur)
+        cur = text[i] === ' ' ? '' : text[i]
+      } else {
+        cur = next
+      }
+    }
+    if (cur) lines.push(cur)
+    return lines
+  }
+
+  function fmtMul (m) {
+    return (Math.round(m * 100) / 100).toFixed(2)
+  }
+
   function Renderer (ctx, w, h) {
     this.ctx = ctx
     this.w = w
@@ -75,6 +96,19 @@
   Renderer.prototype.pauseRect = function () {
     var s = 40
     return { x: this.w - s - 12, y: 58, w: s, h: s }
+  }
+
+  // 20261221a：左侧属性条下方的「小兵增益」入口按钮（战斗中可点，打开每名小兵的全部加成面板）
+  Renderer.prototype.buffRect = function () {
+    return { x: 12, y: 174, w: 104, h: 32 }
+  }
+
+  // 20261221a：增益面板底部的「关闭」按钮位置（点任意处也能关）
+  Renderer.prototype.buffCloseRect = function () {
+    var bw = Math.min(190, this.w * 0.52)
+    var bh = 46
+    var bottom = this.h - Math.max(10, this.h * 0.03)
+    return { x: (this.w - bw) / 2, y: bottom - bh - 16, w: bw, h: bh }
   }
 
   // 营地布局：装备卡片下方接「犒赏」一行，再下方是进入下一关的按钮，全部按实际高度排，不压字
@@ -311,9 +345,27 @@
     ctx.fill()
   }
 
+  // 20261221a：小兵胸口的血量数字——1 血是深蓝底白字，多血是棕金底金字，一眼能分清是 1 血还是 2 血
+  Renderer.prototype.unitHpTag = function (x, y, r, phase, hp) {
+    var ctx = this.ctx
+    var bob = Math.sin(phase) * r * 0.22
+    var fs = Math.max(7, Math.round(r * 1.12))
+    var cx = x
+    var cy = y + bob + r * 0.26
+    var br = Math.max(fs * 0.66, r * 0.62)
+    var multi = hp > 1
+    fillEllipse(ctx, cx, cy, br, br, multi ? 'rgba(122,72,0,0.82)' : 'rgba(6,18,32,0.66)')
+    ctx.font = 'bold ' + fs + 'px Arial'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = multi ? '#ffe45c' : '#ffffff'
+    ctx.fillText(String(hp), cx, cy + 0.5)
+  }
+
   // 椭圆盘人群（玩家用）；兵越多横向间距自动收窄，且整阵约束在给定边界内（栅栏贴身时为半侧跑道）
+  // unitHp（20261221a 可选）：每名小兵血量，>0 时给每个绘制出来的小人印上血量数字；不传不画（兼容旧调用）
   // 返回 { topY, topR }：最高（最远）那个小人的屏幕位置，供头顶数字定位
-  Renderer.prototype.crowd = function (centerX, baseZ, count, colors, phase, scaleMul, bounds) {
+  Renderer.prototype.crowd = function (centerX, baseZ, count, colors, phase, scaleMul, bounds, unitHp) {
     var w = this.w
     var level = this.level
     var drawN = Math.min(count, C.maxDrawnUnits)
@@ -333,11 +385,15 @@
     // 偏移表本身就是「远 → 近」顺序（dz 递减），透视下 y 单调递增，直接顺序绘制即可，无需每帧排序
     var topY = Infinity
     var topR = 0
+    var showHp = unitHp > 0
     for (var i = 0; i < offs.length; i++) {
       var pr = level.project(baseZ + offs[i].dz)
       var s = pr.s
       var r = w * C.unitRadiusRatio * s * (scaleMul || 1)
-      this.unit(level.projX(centerX + offs[i].dx, s), pr.sy, r, colors, phase + i * 0.5)
+      var ux = level.projX(centerX + offs[i].dx, s)
+      var uPh = phase + i * 0.5
+      this.unit(ux, pr.sy, r, colors, uPh)
+      if (showHp) this.unitHpTag(ux, pr.sy, r, uPh, Math.round(unitHp))
       if (pr.sy < topY) { topY = pr.sy; topR = r }
     }
     return { topY: topY, topR: topR }
@@ -377,7 +433,7 @@
       dark: C.color.playerDark, skin: C.color.playerSkin
     }
     var scaleMul = 1 + player.pulse * 0.14
-    var top = this.crowd(player.x, level.traveled, player.count, palette, player.phase, scaleMul, level.crowdBounds(player))
+    var top = this.crowd(player.x, level.traveled, player.count, palette, player.phase, scaleMul, level.crowdBounds(player), player.hpPerUnit || 1)
     if (player.count > 0 && top.topY < Infinity) {
       strokeText(this.ctx, String(Math.round(player.count)), player.x, Math.max(46, top.topY - top.topR * 3.2),
         'bold ' + Math.round(this.w * 0.085) + 'px Arial', C.color.hudText, this.w)
@@ -962,7 +1018,8 @@
     ]
     var text = texts[Math.min(step, texts.length - 1)]
     var ctx = this.ctx, w = this.w
-    var y = this.h * 0.30
+    // 20261221a：引导浮条下移到「小兵增益」按钮下方，短屏上也不和入口按钮叠在一起
+    var y = Math.max(this.h * 0.30, 238)
     ctx.font = 'bold ' + Math.round(w * 0.042) + 'px Arial'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
@@ -1018,6 +1075,112 @@
     this.button(this.buttonRect(0.50), '继续游戏')
     this.button(this.buttonRect(0.60), muted ? '声音：关 · 点此开启' : '声音：开 · 点此静音', '#4b5563', '#374151')
     this.button(this.buttonRect(0.70), '回到菜单', '#8a5a2b', '#6b4420')
+  }
+
+  // 20261221a：左侧「小兵增益」入口按钮（金色描边胶囊 + 右侧小箭头）
+  Renderer.prototype.buffButton = function () {
+    var ctx = this.ctx, w = this.w
+    var r = this.buffRect()
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'
+    roundRect(ctx, r.x, r.y, r.w, r.h, r.h / 2); ctx.fill()
+    ctx.strokeStyle = C.color.gold
+    ctx.lineWidth = 1.5
+    roundRect(ctx, r.x, r.y, r.w, r.h, r.h / 2); ctx.stroke()
+    ctx.fillStyle = C.color.gold
+    ctx.font = 'bold ' + Math.round(w * 0.031) + 'px Arial'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('小兵增益', r.x + r.w / 2 - 6, r.y + r.h / 2 + 0.5)
+    // 右侧小三角，提示“点开看详情”
+    var tx = r.x + r.w - 20, ty = r.y + r.h / 2
+    ctx.beginPath()
+    ctx.moveTo(tx - 4, ty - 5)
+    ctx.lineTo(tx + 4, ty)
+    ctx.lineTo(tx - 4, ty + 5)
+    ctx.closePath()
+    ctx.fill()
+  }
+
+  // 20261221a：小兵增益面板——覆盖全屏，列出每名小兵当前生效的全部加成（行数据由 Main.buffInfo 现算）
+  Renderer.prototype.buffPanel = function (info) {
+    var ctx = this.ctx, w = this.w, h = this.h
+    this.panel()
+    if (!info) return
+    var cx = w / 2
+    var cw = Math.min(w - 24, 420)
+    var cardX = (w - cw) / 2
+    var top = Math.max(14, h * 0.05)
+    var bottom = h - Math.max(10, h * 0.03)
+
+    ctx.fillStyle = 'rgba(12,18,22,0.94)'
+    roundRect(ctx, cardX, top, cw, bottom - top, 18); ctx.fill()
+    ctx.strokeStyle = 'rgba(255,211,77,0.6)'
+    ctx.lineWidth = 2
+    roundRect(ctx, cardX, top, cw, bottom - top, 18); ctx.stroke()
+
+    var titleSize = Math.round(w * 0.060)
+    var subSize = Math.round(w * 0.030)
+    var labelSize = Math.round(w * 0.036)
+    var valueSize = Math.round(w * 0.042)
+    var detailSize = Math.round(w * 0.028)
+    var textW = cw - 48
+
+    var y = top + 14 + titleSize * 0.6
+    strokeText(ctx, '小兵增益', cx, y, 'bold ' + titleSize + 'px Arial', C.color.gold, w)
+    y += titleSize * 0.6 + 12
+
+    // 兵种与克制关系
+    ctx.font = 'bold ' + subSize + 'px Arial'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#e9eee9'
+    var sub = info.unit + ' · 克 ' + info.beats + ' ×' + fmtMul(info.advantage) + ' · 被 ' + info.counteredBy + ' 克 ×' + fmtMul(info.disadvantage)
+    var subLines = wrapLines(ctx, sub, cw - 24)
+    for (var si = 0; si < subLines.length; si++) {
+      ctx.fillText(subLines[si], cx, y + subSize * 0.6)
+      y += subSize * 1.35
+    }
+    y += 8
+
+    // 六行最终属性：左侧名称、右侧最终数值、下一行明细列出每条来源
+    for (var i = 0; i < info.rows.length; i++) {
+      var row = info.rows[i]
+      ctx.font = detailSize + 'px Arial'
+      var lines = wrapLines(ctx, row.detail, textW)
+      var lineH = Math.round(detailSize * 1.32)
+      var rowH = labelSize + 12 + lines.length * lineH + 10
+      ctx.fillStyle = 'rgba(255,255,255,0.07)'
+      roundRect(ctx, cardX + 10, y, cw - 20, rowH, 10); ctx.fill()
+
+      ctx.textBaseline = 'middle'
+      ctx.textAlign = 'left'
+      ctx.fillStyle = '#ffffff'
+      ctx.font = 'bold ' + labelSize + 'px Arial'
+      ctx.fillText(row.label, cardX + 22, y + 6 + labelSize * 0.5)
+
+      ctx.textAlign = 'right'
+      ctx.fillStyle = C.color.gold
+      ctx.font = 'bold ' + valueSize + 'px Arial'
+      ctx.fillText(row.value, cardX + cw - 22, y + 6 + labelSize * 0.5)
+
+      ctx.textAlign = 'left'
+      ctx.fillStyle = '#a9b7ae'
+      ctx.font = detailSize + 'px Arial'
+      for (var li = 0; li < lines.length; li++) {
+        ctx.fillText(lines[li], cardX + 22, y + 6 + labelSize + 8 + lineH * li + lineH * 0.5)
+      }
+      y += rowH + 6
+    }
+
+    // 底部说明与关闭按钮
+    var closeR = this.buffCloseRect()
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = Math.round(w * 0.028) + 'px Arial'
+    ctx.fillStyle = '#9fb0a6'
+    ctx.fillText('小兵身上的数字 = 每兵生命（血）', cx, closeR.y - 30)
+    ctx.fillText('当前兵力 ' + info.count + ' · 金币 ' + info.coins, cx, closeR.y - 56)
+    this.button(closeR, '关闭')
   }
 
   Renderer.prototype.upgradeButton = function (rect, title, detail, color, dark) {
