@@ -284,6 +284,49 @@
     ctx.fillRect(0, farY - h * 0.02, w, h * 0.12)
   }
 
+  // 20261221c：守城关防线标线——横跨跑道的一道金线，提示“推到这里就停下迎敌”
+  Renderer.prototype.defendLine = function (level) {
+    var ctx = this.ctx, w = this.w
+    if (level.mode !== 'defend' || !level.defendPrepZ) return
+    var pr = level.project(level.defendPrepZ)
+    if (pr.dz < -30 || pr.dz > C.viewFar) return
+    var s = pr.s
+    var halfNear = (w / 2) * (1 - 2 * C.trackMarginRatio)
+    var hw = halfNear * s * 0.97
+    var y = pr.sy
+    ctx.save()
+    ctx.lineCap = 'round'
+    // 外侧柔光 + 亮芯
+    ctx.strokeStyle = 'rgba(255,214,110,0.30)'
+    ctx.lineWidth = Math.max(4, 16 * s)
+    ctx.beginPath(); ctx.moveTo(w / 2 - hw, y); ctx.lineTo(w / 2 + hw, y); ctx.stroke()
+    ctx.strokeStyle = '#ffd66e'
+    ctx.lineWidth = Math.max(1.6, 5 * s)
+    ctx.beginPath(); ctx.moveTo(w / 2 - hw, y); ctx.lineTo(w / 2 + hw, y); ctx.stroke()
+    // 两端立柱
+    var postH = Math.max(6, 26 * s)
+    ctx.fillStyle = '#ffe9a6'
+    ctx.fillRect(w / 2 - hw - 2 * s, y - postH, Math.max(2, 5 * s), postH)
+    ctx.fillRect(w / 2 + hw - 3 * s, y - postH, Math.max(2, 5 * s), postH)
+    // 标签胶囊
+    var label = level.defendReady ? '守 城 防 线' : '防 线'
+    var fs = Math.max(12, Math.round(w * 0.044 * Math.max(0.62, s)))
+    ctx.font = 'bold ' + fs + 'px Arial'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    var tw = ctx.measureText(label).width
+    var bw = tw + fs * 1.3, bh = fs * 1.55
+    var by = Math.max(44, y - postH - bh * 0.85)
+    ctx.fillStyle = 'rgba(48,26,10,0.78)'
+    roundRect(ctx, w / 2 - bw / 2, by - bh / 2, bw, bh, bh / 2); ctx.fill()
+    ctx.strokeStyle = 'rgba(255,214,110,0.85)'
+    ctx.lineWidth = Math.max(1, 2 * s)
+    roundRect(ctx, w / 2 - bw / 2, by - bh / 2, bw, bh, bh / 2); ctx.stroke()
+    ctx.fillStyle = '#ffe9a6'
+    ctx.fillText(label, w / 2, by + 1)
+    ctx.restore()
+  }
+
   // 单侧翡翠山壁：多边形 + 水平渐变 + 向消失点收敛的水晶棱线
   Renderer.prototype.drawJadeWall = function (edgePts, isLeft, vpX, vpY, gradient) {
     var ctx = this.ctx, w = this.w, h = this.h
@@ -1126,7 +1169,13 @@
       var objective = ''
       if (level.mode === 'timed') objective = '剩余 ' + Math.ceil(level.timeLeft) + ' 秒'
       else if (level.mode === 'escort') objective = '粮车 ' + Math.ceil(level.escortHp) + '/' + C.escortMaxHp
-      else if (level.mode === 'defend') objective = '守城波次 ' + Math.min(4, level.defeatedEnemyCount() + 1) + '/4'
+      else if (level.mode === 'defend') {
+        // 20261221c：布防路上显示推进进度，抵达防线后改为“守城波次 X/4”
+        if (!level.defendReady) {
+          var prepPct = Math.round(Math.max(0, Math.min(1, level.traveled / (level.defendPrepZ || 1))) * 100)
+          objective = '布防推进 ' + prepPct + '%'
+        } else objective = '守城波次 ' + Math.min(4, level.defeatedEnemyCount() + 1) + '/4'
+      }
       if (objective) {
         // 20261220a：限时关剩余不足时目标条变红脉冲，给明确的倒计时压力
         var alert = level.mode === 'timed' && level.timeLeft <= C.tickAlertSeconds
@@ -1374,6 +1423,7 @@
       ctx.translate(Math.sin(this.clock / 21) * sh, Math.cos(this.clock / 16) * sh * 0.7)
     }
     this.background(level.traveled)
+    this.defendLine(level)
     var items = level.visibleItems()
     var segs = level.fenceSegments()
     var draws = []
