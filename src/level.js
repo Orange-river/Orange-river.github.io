@@ -139,7 +139,12 @@
     if (!this.data) return out
     for (var i = 0; i < this.data.items.length; i++) {
       var it = this.data.items[i]
-      if ((it.type === 'wave' || it.type === 'general') && it._dead) continue
+      if (it.type === 'wave' || it.type === 'general') {
+        if (it._dead) continue
+        // 20261221c：守城关的敌人轮到哪一波才出场。旧版关卡特地把 4 波敌人摆在 z=1500/2350/3050/3800 的跑道上，
+        // 但布防前又只激活第一波，结果玩家会从敌阵中间直接穿过去（第三个敌人还在防线前干站着），抵达防线后它们再一个个瞬移贴脸
+        if (this.mode === 'defend' && !it._defendActive) continue
+      }
       var pr = it._proj || this.project(it.z)
       if (L.isFenced(it)) {
         // 门通过后仍画到人群身后，用于显示选边结果
@@ -172,7 +177,11 @@
   // 20261220a：本关进度 0~1（守城关按击破波次计），用于失败结算页展示“差多少”
   Level.prototype.progress = function () {
     if (!this.data) return 0
-    if (this.mode === 'defend') return Math.max(0, Math.min(1, this.defeatedEnemyCount() / 4))
+    if (this.mode === 'defend') {
+      // 20261221c：布防路上按推进比例计进度，抵达防线后才按击破波次计
+      if (!this.defendReady) return Math.max(0, Math.min(1, this.traveled / (this.defendPrepZ || 1)))
+      return Math.max(0, Math.min(1, this.defeatedEnemyCount() / 4))
+    }
     if (!this.data.length) return 0
     return Math.max(0, Math.min(1, this.traveled / this.data.length))
   }
@@ -198,13 +207,23 @@
           var dit = this.data.items[di]
           if ((dit.type === 'pickup' || dit.type === 'event' || L.isFenced(dit)) && dit.z > this.defendPrepZ + 60) dit._done = true
         }
+        events.push({ type: 'defendReady', x: player.x, y: this.groundY - 150 })
       }
       if (this.defendReady) {
         var next = this.liveEnemies()[0]
         if (next && !next._defendActive) {
           next._defendActive = true
-          next.z = this.traveled + C.engageRange - 35
+          // 20261221c：轮到出场的敌人从防线前方远处（城堡方向）入场，再一路冲到防线交战；
+          // 旧版直接把它瞬移到 traveled + engageRange - 35 的贴脸位置，看起来就是凭空蹦出来
+          var spawnDz = C.defendSpawnDz || (C.engageRange + 380)
+          next.z = this.traveled + spawnDz
           next._adv = 0
+          next._engaged = false
+          next._melee = false
+          var nb = this.enemyBounds(next)
+          var np = this.project(next.z)
+          events.push({ type: 'defendWave', item: next, round: this.defeatedEnemyCount() + 1, boss: !!next.boss,
+            x: this.projX(nb.cx, np.s), y: np.sy })
         }
       }
     }
@@ -408,6 +427,12 @@
               }
             }
           }
+        } else if (self.mode === 'defend' && it._defendActive) {
+          // 20261221c：守城关入场行军——还没进交战距离时只沿跑道向防线冲锋、不结算任何伤害；
+          // 进入 engageRange 后走上面的原口径，和关卡仿真（敌人从 engageRange 起步）完全一致，不吃白给的先手伤害
+          it._adv += C.enemyChargeSpeed * dt
+          var marchRatio = self.playerRatio(player)
+          it.centerRatio += (marchRatio - it.centerRatio) * Math.min(1, 3 * dt)
         }
       }
 

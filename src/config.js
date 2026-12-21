@@ -66,6 +66,8 @@
     escortMaxHp: 100,
     escortDamageFactor: 0.35,
     defendPrepZ: 3600,          // 守城关推进到这里停下布防（关卡生成与运行时共用同一口径）
+    // 20261221c：守城关每一波敌人从防线前方多远出现（纵深）——从城堡方向一路冲过来，不再凭空出现在贴脸位置
+    defendSpawnDz: 760,
     waveCoinReward: 10,
     generalCoinReward: 25,
     bossCoinReward: 50,
