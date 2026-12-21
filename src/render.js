@@ -735,6 +735,8 @@
   }
 
   // 红袍三国武将：宽袍 + 紫毛领 + 黑胡子 + 头盔 + 武器，头顶红血条数字
+  // 20261221b：近战攻击动作——举刀蓄力（脚下预警圈收拢）→ 落刀劈砍（刀光弧 + 地面冲击波 + 身体前倾）
+  //             → 收刀回正；冲锋路上也有小幅摆动，不再像贴图平移后直接碰撞
   Renderer.prototype.general = function (item) {
     var ctx = this.ctx, w = this.w
     var level = this.level
@@ -743,11 +745,54 @@
     var s = pr.s
     var cx = level.projX(b.cx, s)
     var sy = pr.sy
-    var breathe = item._engaged ? 1 + Math.sin(this.clock / 120) * 0.02 : 1
+    var now = this.clock || 0
+    var alive = item._hp > 0
+    var fighting = item._engaged && item._melee && alive
+    var atkInt = item.boss ? C.bossAttackInterval : C.generalAttackInterval
+    var atkWind = item.boss ? C.bossAttackWindup : C.generalAttackWindup
+    var atkClock = item._atkClock || 0
+    var ARM_BASE = 0.22, ARM_UP = -0.5, ARM_DOWN = 2.35
+    var armAng = ARM_BASE
+    var lean = 0
+    var windK = 0     // 蓄力进度 0→1
+    var slashK = 0    // 落刀进度 0→1（只有很短的一瞬）
+    if (fighting) {
+      if (atkClock < atkWind) {
+        windK = L.clamp(atkClock / atkWind, 0, 1)
+        var we = windK * windK * (3 - 2 * windK)
+        armAng = ARM_BASE + (ARM_UP - ARM_BASE) * we
+        lean = -0.075 * we
+      } else {
+        var after = atkClock - atkWind
+        var slashDur = Math.min(0.14, Math.max(0.08, atkInt - atkWind))
+        if (after < slashDur) {
+          slashK = Math.max(0.0001, after / slashDur)
+          armAng = ARM_UP + (ARM_DOWN - ARM_UP) * (slashK * slashK)
+          lean = -0.075 + 0.165 * slashK
+        } else {
+          var recK = L.clamp((after - slashDur) / Math.max(0.01, atkInt - atkWind - slashDur), 0, 1)
+          var re = 1 - (1 - recK) * (1 - recK)
+          armAng = ARM_DOWN + (ARM_BASE - ARM_DOWN) * re
+          lean = 0.09 * (1 - re)
+        }
+      }
+    } else if (item._engaged && alive) {
+      // 冲锋路上：小幅左右晃 + 武器前后摆
+      var runPh = now / 95
+      lean = Math.sin(runPh) * 0.05
+      armAng = ARM_BASE + Math.sin(runPh) * 0.18
+    } else if (alive) {
+      // 待机：极轻微的呼吸摆动
+      lean = Math.sin(now / 520) * 0.012
+      armAng = ARM_BASE + Math.sin(now / 600) * 0.05
+    }
+    var breathe = fighting ? 1 + Math.sin(now / 95) * 0.015 + windK * 0.06
+      : (item._engaged ? 1 + Math.sin(now / 130) * 0.03 : 1)
     var rw = w * 0.26 * s * breathe
     var rh = w * 0.36 * s
     var bx = cx - rw / 2
     var by = sy - rh
+    var sfx = item._strikeFx || 0   // 0.4 → 0：落刀后的冲击特效计时
 
     // 技能释放时红色冲击圈
     if (item._skillFx > 0) {
@@ -760,20 +805,80 @@
     // 影子
     fillEllipse(ctx, cx, sy + rw * 0.06, rw * 0.62, rw * 0.2, 'rgba(0,0,0,0.3)')
 
-    // 武器（右手长柄大刀，深色杆 + 银刃）
+    // 20261221b：蓄力预警圈——越接近落刀收得越小、越亮，提示“这一下要来了”
+    if (fighting && windK > 0) {
+      ctx.save()
+      ctx.globalAlpha = 0.28 + windK * 0.5
+      ctx.strokeStyle = item.boss ? '#ff3b43' : '#ff9a4d'
+      ctx.lineWidth = Math.max(2, (item.boss ? 5 : 3.5) * s)
+      var wrx = rw * (1.35 - windK * 0.6)
+      var wry = rw * (0.46 - windK * 0.18)
+      ctx.beginPath()
+      if (ctx.ellipse) ctx.ellipse(cx, sy + rw * 0.06, wrx, wry, 0, 0, Math.PI * 2)
+      else ctx.arc(cx, sy + rw * 0.06, wrx, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.restore()
+    }
+
+    // 20261221b：落刀冲击波——两圈椭圆从脚下向外扩散并淡出
+    if (sfx > 0) {
+      var fk = 1 - Math.max(0, sfx) / 0.4
+      ctx.save()
+      for (var wi = 0; wi < 2; wi++) {
+        var wk = L.clamp(fk - wi * 0.16, 0, 1)
+        if (wk <= 0) continue
+        ctx.globalAlpha = (1 - wk) * 0.9
+        ctx.strokeStyle = wi === 0 ? (item.boss ? '#ff4d55' : '#ffb066') : 'rgba(255,236,190,0.95)'
+        ctx.lineWidth = Math.max(2, (item.boss ? 8 : 6) * s * (1 - wk * 0.55))
+        var srx = rw * (0.75 + wk * 1.25)
+        var sry = rw * (0.24 + wk * 0.44)
+        ctx.beginPath()
+        if (ctx.ellipse) ctx.ellipse(cx, sy + rw * 0.06, srx, sry, 0, 0, Math.PI * 2)
+        else ctx.arc(cx, sy + rw * 0.06, srx, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+      ctx.restore()
+    }
+
+    // 身体（绕脚底倾斜：蓄力后仰、落刀前倾；影子与血条不跟着转）
+    ctx.save()
+    if (lean) {
+      ctx.translate(cx, sy)
+      ctx.rotate(lean)
+      ctx.translate(-cx, -sy)
+    }
+
+    // 武器（右手长柄大刀，绕握点旋转：ARM_BASE 常态 → ARM_UP 高举蓄力 → ARM_DOWN 劈到身前）
+    var px = bx + rw * 0.92
+    var py = by + rh * 0.62
+    ctx.save()
+    ctx.translate(px, py)
+    ctx.rotate(armAng)
     ctx.strokeStyle = '#3a2c20'
     ctx.lineWidth = Math.max(2, 5 * s)
+    ctx.lineCap = 'round'
     ctx.beginPath()
-    ctx.moveTo(bx + rw * 0.92, by + rh * 0.25)
-    ctx.lineTo(bx + rw * 1.18, by + rh * 0.95)
+    ctx.moveTo(0, rh * 0.32)
+    ctx.lineTo(0, -rh * 0.5)
     ctx.stroke()
     ctx.fillStyle = '#d7dde3'
     ctx.beginPath()
-    ctx.moveTo(bx + rw * 0.86, by + rh * 0.16)
-    ctx.lineTo(bx + rw * 1.06, by + rh * 0.3)
-    ctx.lineTo(bx + rw * 0.9, by + rh * 0.36)
+    ctx.moveTo(-rw * 0.03, -rh * 0.5)
+    ctx.quadraticCurveTo(rw * 0.2, -rh * 0.62, rw * 0.27, -rh * 0.36)
+    ctx.quadraticCurveTo(rw * 0.12, -rh * 0.4, -rw * 0.02, -rh * 0.34)
     ctx.closePath()
     ctx.fill()
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)'
+    ctx.lineWidth = Math.max(1, 1.6 * s)
+    ctx.beginPath()
+    ctx.moveTo(0, -rh * 0.48)
+    ctx.quadraticCurveTo(rw * 0.1, -rh * 0.52, rw * 0.2, -rh * 0.42)
+    ctx.stroke()
+    ctx.fillStyle = item.boss ? '#ff3b43' : '#c22f33'
+    ctx.beginPath()
+    ctx.arc(0, -rh * 0.31, Math.max(2, rw * 0.07), 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
 
     // 战袍（暗红大袍，下摆正梯形）
     ctx.fillStyle = C.color.generalRobeDark
@@ -825,6 +930,28 @@
     ctx.arc(cx, by + rh * 0.34, rw * 0.13, 0, Math.PI)
     ctx.fill()
 
+    // 20261221b：刀光弧——落刀瞬间从高举角度扫到当前刀位，落刀后留一道逐渐淡出的残影
+    var trailTo = 0
+    var trailAlpha = 0
+    if (slashK > 0) { trailTo = armAng; trailAlpha = 0.8 }
+    else if (sfx > 0) { trailTo = ARM_DOWN; trailAlpha = (sfx / 0.4) * 0.42 }
+    if (trailAlpha > 0.02) {
+      var a0 = ARM_UP - Math.PI / 2
+      var a1 = trailTo - Math.PI / 2
+      ctx.save()
+      ctx.globalAlpha = trailAlpha
+      ctx.lineCap = 'round'
+      ctx.strokeStyle = item.boss ? 'rgba(255,120,110,0.55)' : 'rgba(255,190,130,0.5)'
+      ctx.lineWidth = rw * 0.24
+      ctx.beginPath(); ctx.arc(px, py, rw * 0.92, a0, a1, false); ctx.stroke()
+      ctx.strokeStyle = 'rgba(255,248,230,0.92)'
+      ctx.lineWidth = rw * 0.11
+      ctx.beginPath(); ctx.arc(px, py, rw * 1.02, a0, a1, false); ctx.stroke()
+      ctx.restore()
+    }
+
+    ctx.restore()   // 结束身体倾斜
+
     // 头顶黑底红血条 + 数字
     var hp = item._hp
     var maxHp = item._maxHp || 1
@@ -843,11 +970,15 @@
     ctx.fill()
     strokeText(ctx, String(Math.max(0, Math.round(hp))), cx, byy - bh * 1.7,
       'bold ' + Math.max(10, Math.round(w * 0.05 * s)) + 'px Arial', '#ffffff', w)
+    // 20261221b：攻击状态小标签拼在名字后面，静止截图也一眼能看出正在蓄力 / 落刀
+    var stateTag = ''
+    if (fighting && windK > 0) stateTag = item.boss ? ' · 蓄力·重劈' : ' · 蓄力·横扫'
+    else if (sfx > 0) stateTag = item.boss ? ' · 重劈!' : ' · 劈砍!'
     if (item.boss) {
-      strokeText(ctx, '最终BOSS · P' + (item._phase || 1), cx, byy - bh * 3.5,
+      strokeText(ctx, '最终BOSS · P' + (item._phase || 1) + stateTag, cx, byy - bh * 3.5,
         'bold ' + Math.max(10, Math.round(w * 0.045 * s)) + 'px Arial', C.color.gold, w)
     } else if (item.skill === 'sweep') {
-      strokeText(ctx, '横扫武将 · ' + Content.unit(item.unitType).name, cx, byy - bh * 3.5,
+      strokeText(ctx, '横扫武将 · ' + Content.unit(item.unitType).name + stateTag, cx, byy - bh * 3.5,
         'bold ' + Math.max(9, Math.round(w * 0.034 * s)) + 'px Arial', '#ffd0a8', w)
     }
   }
@@ -1231,10 +1362,17 @@
 
   // 主渲染：远→近绘制世界（含栅栏分段），玩家最后覆盖
   // showHud 传 false 时不画左上角信息条：营地/结算等全屏面板自带同样的信息，避免与面板标题叠字
-  Renderer.prototype.world = function (level, player, fx, coins, showHud) {
+  // shake 为 20261221b 的震屏强度（像素），> 0 时整个世界画面小幅抖动
+  Renderer.prototype.world = function (level, player, fx, coins, showHud, shake) {
     this.level = level
     this.playerRef = player
     this.clock = Date.now()
+    var ctx = this.ctx
+    var sh = shake || 0
+    if (sh > 0) {
+      ctx.save()
+      ctx.translate(Math.sin(this.clock / 21) * sh, Math.cos(this.clock / 16) * sh * 0.7)
+    }
     this.background(level.traveled)
     var items = level.visibleItems()
     var segs = level.fenceSegments()
@@ -1261,6 +1399,7 @@
     if (player.count > 0) this.player(player)
     this.fx(fx)
     if (showHud !== false) this.hud(level, player, coins)
+    if (sh > 0) ctx.restore()
   }
 
   CR.Renderer = Renderer
